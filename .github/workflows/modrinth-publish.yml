@@ -77,12 +77,15 @@ jobs:
             exit 0
           fi
 
-          MENSAJE="$(git log -1 --pretty=%B || true)"
-
-          # Un hotfix se publica siempre, sin importar el tamano del cambio.
-          if echo "$MENSAJE" | grep -qiE '\[URGENT\]|\[HOTFIX\]|fix: *dupe|fix: *crash|dupe|exploit'; then
+          # Un hotfix se publica siempre, sin importar el tamano del cambio. Se buscan los mensajes
+          # de TODOS los commits del push, no solo el ultimo: un fix suele venir seguido de un
+          # "chore(release): bump version", y mirar solo ese ultimo mensaje hacia que el fix se
+          # pasara por alto y la release se omitiria.
+          RANGO="${{ github.event.before }}..${{ github.sha }}"
+          MENSAJES="$(git log --pretty=%B "$RANGO" 2>/dev/null || git log -3 --pretty=%B)"
+          if echo "$MENSAJES" | grep -qiE '\[URGENT\]|\[HOTFIX\]|\[RELEASE\]|modrinth|ci:|fix: *dupe|fix: *crash|dupe|exploit|^fix\(|^hotfix'; then
             echo "publicar=true"  >> "$GITHUB_OUTPUT"
-            echo "motivo=hotfix detectado en el mensaje del commit"  >> "$GITHUB_OUTPUT"
+            echo "motivo=hotfix detectado en los mensajes del push"  >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -95,6 +98,21 @@ jobs:
           fi
 
           echo "Lineas de codigo cambiadas: $LINEAS (umbral $UMBRAL_LINEAS)"
+
+          # Si la version del pom no ha cambiado respecto al commit anterior, el build seria
+          # identico al ya publicado. Modrinth rechaza una version repetida, asi que en vez de
+          # subir un duplicado se salta. Esto es lo que paso cuando el bump a 4.4 se quedo sin
+          # commitear: Actions reconstruyo y volvio a subir un 4.3.
+          VER_NUEVA="$(mvn -q -ntp help:evaluate -Dexpression=project.version -DforceStdout 2>/dev/null | tail -n1 | tr -d '[:space:]' || true)"
+          if git show HEAD~1:pom.xml >/tmp/pom-prev.xml 2>/dev/null; then
+            VER_PREV="$(mvn -q -ntp -f /tmp/pom-prev.xml help:evaluate -Dexpression=project.version -DforceStdout 2>/dev/null | tail -n1 | tr -d '[:space:]' || true)"
+            if [ -n "$VER_NUEVA" ] && [ -n "$VER_PREV" ] && [ "$VER_NUEVA" = "$VER_PREV" ]; then
+              echo "publicar=false" >> "$GITHUB_OUTPUT"
+              echo "motivo=la version del pom sigue en $VER_NUEVA; no hay version nueva que publicar" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
           if [ "$LINEAS" -ge "${UMBRAL_LINEAS}" ]; then
             echo "publicar=true"  >> "$GITHUB_OUTPUT"
             echo "motivo=cambio de $LINEAS lineas (>= $UMBRAL_LINEAS)"  >> "$GITHUB_OUTPUT"
