@@ -350,6 +350,10 @@ public final class Odysseia extends JavaPlugin {
         this.changelogService.scheduleBootAudit();
         registerDynamicCommand("serverchangelog", new org.metamechanists.odysseia.commands.ChangelogCommand(this, changelogService));
         Bukkit.getPluginManager().registerEvents(new org.metamechanists.odysseia.listeners.FastMachinesProtectionListener(this), this);
+        org.metamechanists.odysseia.listeners.ProtectionBorderListener protectionBorder =
+                new org.metamechanists.odysseia.listeners.ProtectionBorderListener(this);
+        Bukkit.getPluginManager().registerEvents(protectionBorder, this);
+        getCommand("borde").setExecutor(protectionBorder);
         Bukkit.getPluginManager().registerEvents(automation, this);
         Bukkit.getPluginManager().registerEvents(new org.metamechanists.odysseia.listeners.BedrockRangeGuardListener(this), this);
         Bukkit.getPluginManager().registerEvents(new org.metamechanists.odysseia.listeners.SlimefunSpawnerLimitListener(this), this);

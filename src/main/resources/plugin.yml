@@ -129,6 +129,10 @@ commands:
     aliases: [kits]
     permission: odysseia.kit.use
     usage: /kit <nombre>
+  borde:
+    description: Muestra u oculta el borde de cristal de tu proteccion (apagado por defecto).
+    usage: /borde
+    aliases: [bordes, border, limite]
   drakestienda:
     description: Abre el menu principal de DrakesCraft.
     # El acceso publico canonico es /menu, definido con namespace en commands.yml.
