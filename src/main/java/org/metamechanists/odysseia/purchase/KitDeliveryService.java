@@ -9,6 +9,8 @@ import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.metamechanists.odysseia.Odysseia;
+import org.metamechanists.odysseia.kits.CustomContentResolver;
+import org.metamechanists.odysseia.modalities.ModalityService;
 
 import java.util.*;
 
@@ -31,9 +33,18 @@ public final class KitDeliveryService {
         ConfigurationSection section = plugin.getConfig().getConfigurationSection("kits." + kitName);
         if (section == null) return ActionResult.manual("Kit ausente en configuración: " + kitName);
         if (containsTransaction(player, transaction)) return ActionResult.manual("Se detectaron ítems de esta transacción; requiere reconciliación");
+        boolean clasico = player != null && ModalityService.isClasico(plugin.getModalityService(), player.getWorld());
+        List<Map<?, ?>> sourceItems = (clasico && section.isList("clasico-items"))
+                ? section.getMapList("clasico-items")
+                : section.getMapList("vanilla-items");
         List<ItemStack> items = new ArrayList<>();
-        for (Map<?, ?> values : section.getMapList("vanilla-items")) {
-            List<ItemStack> stacks = createItems(values, transaction);
+        boolean omittedSlimefun = false;
+        for (Map<?, ?> values : sourceItems) {
+            if (clasico && values.get("slimefun-item") != null) {
+                omittedSlimefun = true;
+                continue;
+            }
+            List<ItemStack> stacks = createItems(values, transaction, clasico);
             if (stacks == null) return ActionResult.manual("Item inválido en kit " + kitName + ": " + values.get("material"));
             items.addAll(stacks);
         }
@@ -43,6 +54,9 @@ public final class KitDeliveryService {
             if (protection.status() != ActionResult.Status.COMPLETED) return protection;
         }
         for (ItemStack item : items) player.getInventory().addItem(item);
+        if (omittedSlimefun) {
+            player.sendMessage(color("&e[Clásico] &7Los ítems de Slimefun del kit se omitieron por estar en Clásico."));
+        }
         return ActionResult.completed("kit=" + kitName + ";items=" + items.size());
     }
 
@@ -65,39 +79,52 @@ public final class KitDeliveryService {
                 }
                 if (amount < 1 || amount > 64) errors.add(kit + ": cantidad de ProtectionStone fuera de 1..64");
             }
-            int index = 0;
-            for (Map<?, ?> values : section.getMapList("vanilla-items")) {
-                index++;
-                String path = kit + ".vanilla-items[" + index + "]";
-                boolean fromSlimefun = values.get("slimefun-item") != null;
-                boolean fromSpecial = values.get("special-item") != null;
-                Material material = Material.matchMaterial(String.valueOf(values.get("material")));
-                if (!fromSlimefun && !fromSpecial && (material == null || !material.isItem())) {
-                    errors.add(path + ": material inválido");
-                    continue;
-                }
-                int amount = integer(values.get("amount"), 1);
-                if (amount < 1 || amount > 2304) errors.add(path + ": cantidad fuera de 1..2304");
-                if (material == Material.WRITTEN_BOOK
-                        && !(values.get("pages") instanceof List<?> pages && !pages.isEmpty())) {
-                    errors.add(path + ": libro sin páginas");
-                }
-                Object enchantments = values.get("enchantments");
-                if (enchantments instanceof Map<?, ?> map) {
-                    for (Map.Entry<?, ?> entry : map.entrySet()) {
-                        Enchantment enchantment = org.metamechanists.odysseia.kits.CustomContentResolver
-                                .enchantment(String.valueOf(entry.getKey()));
-                        int level = integer(entry.getValue(), 0);
-                        if (enchantment == null) errors.add(path + ": encantamiento desconocido " + entry.getKey());
-                        if (level < 1 || level > 255) errors.add(path + ": nivel inválido para " + entry.getKey());
-                    }
-                }
+            validateItemList(kit, "vanilla-items", section.getMapList("vanilla-items"), false, errors);
+            if (section.isList("clasico-items")) {
+                validateItemList(kit, "clasico-items", section.getMapList("clasico-items"), true, errors);
             }
         }
         return errors;
     }
 
-    private List<ItemStack> createItems(Map<?, ?> values, String transaction) {
+    private void validateItemList(String kit, String listKey, List<Map<?, ?>> entries, boolean forbidSlimefun, List<String> errors) {
+        int index = 0;
+        for (Map<?, ?> values : entries) {
+            index++;
+            String path = kit + "." + listKey + "[" + index + "]";
+            boolean fromSlimefun = values.get("slimefun-item") != null;
+            if (forbidSlimefun && fromSlimefun) {
+                errors.add(path + ": clasico-items no puede contener slimefun-item");
+                continue;
+            }
+            boolean fromSpecial = values.get("special-item") != null;
+            Material material = Material.matchMaterial(String.valueOf(values.get("material")));
+            if (!fromSlimefun && !fromSpecial && (material == null || !material.isItem())) {
+                errors.add(path + ": material inválido");
+                continue;
+            }
+            int amount = integer(values.get("amount"), 1);
+            if (amount < 1 || amount > 2304) errors.add(path + ": cantidad fuera de 1..2304");
+            if (material == Material.WRITTEN_BOOK
+                    && !(values.get("pages") instanceof List<?> pages && !pages.isEmpty())) {
+                errors.add(path + ": libro sin páginas");
+            }
+            Object enchantments = values.get("enchantments");
+            if (enchantments instanceof Map<?, ?> map) {
+                for (Map.Entry<?, ?> entry : map.entrySet()) {
+                    Enchantment enchantment = CustomContentResolver.enchantment(String.valueOf(entry.getKey()));
+                    int level = integer(entry.getValue(), 0);
+                    if (enchantment == null) errors.add(path + ": encantamiento desconocido " + entry.getKey());
+                    if (level < 1 || level > 255) errors.add(path + ": nivel inválido para " + entry.getKey());
+                }
+            }
+        }
+    }
+
+    private List<ItemStack> createItems(Map<?, ?> values, String transaction, boolean clasico) {
+        if (clasico && values.get("slimefun-item") != null) {
+            return List.of();
+        }
         // Un kit puede partir de un item especial (Papa de mar con PDC), Slimefun o vanilla.
         Object special = values.get("special-item");
         ItemStack item = null;
@@ -129,22 +156,49 @@ public final class KitDeliveryService {
         Object loreValue = values.get("lore");
         if (loreValue instanceof List<?> lore) meta.setLore(lore.stream().map(value -> color(String.valueOf(value))).toList());
         if (meta instanceof BookMeta bookMeta) {
-            bookMeta.setTitle(color(String.valueOf(values.containsKey("book-title")
-                    ? values.get("book-title") : "Guía de DrakesCraft")));
+            String rawTitle = String.valueOf(values.containsKey("book-title")
+                    ? values.get("book-title") : "Guía de DrakesCraft");
+            bookMeta.setTitle(ChatColor.stripColor(color(rawTitle)));
             bookMeta.setAuthor(color(String.valueOf(values.containsKey("author")
                     ? values.get("author") : "Staff DrakesCraft")));
+            if (name == null) {
+                meta.setDisplayName(color(rawTitle));
+            }
+            if (loreValue == null) {
+                meta.setLore(List.of(
+                        color("&8&m────────────────────────────────────────"),
+                        color("&7Manual oficial de supervivencia."),
+                        color("&7Aprende comandos, reglas y protecciones."),
+                        "",
+                        color("&e➤ Clic derecho para abrir la guía."),
+                        color("&8&m────────────────────────────────────────")
+                ));
+            }
             Object pages = values.get("pages");
             if (pages instanceof List<?> list) {
                 bookMeta.setPages(list.stream()
                         .map(value -> color(String.valueOf(value).replace("\\n", "\n")))
                         .toList());
             }
+            bookMeta.setGeneration(BookMeta.Generation.ORIGINAL);
+        }
+        Object cmd = values.get("custom-model-data");
+        if (cmd != null) {
+            int cmdVal = integer(cmd, -1);
+            if (cmdVal >= 0) meta.setCustomModelData(cmdVal);
         }
         Object enchantments = values.get("enchantments");
         if (enchantments instanceof Map<?, ?> map) {
             for (Map.Entry<?, ?> entry : map.entrySet()) {
-                Enchantment enchantment = org.metamechanists.odysseia.kits.CustomContentResolver
-                        .enchantment(String.valueOf(entry.getKey()));
+                Enchantment enchantment = CustomContentResolver.enchantment(String.valueOf(entry.getKey()));
+                if (clasico) {
+                    if (!CustomContentResolver.isVanillaEnchantment(enchantment)) {
+                        continue;
+                    }
+                    int level = CustomContentResolver.clampVanillaLevel(enchantment, integer(entry.getValue(), 1));
+                    meta.addEnchant(enchantment, level, true);
+                    continue;
+                }
                 // Nunca entregar un kit reducido: si su proveedor de encantamientos no está
                 // cargado, abortar el ítem y con ello la entrega atómica del kit.
                 if (enchantment == null) {
@@ -236,5 +290,5 @@ public final class KitDeliveryService {
         return free >= items.size();
     }
     private int integer(Object value, int fallback) { try { return Integer.parseInt(String.valueOf(value)); } catch (Exception ignored) { return fallback; } }
-    private String color(String value) { return ChatColor.translateAlternateColorCodes('&', value); }
+    private String color(String value) { return org.metamechanists.odysseia.menus.MenuUtils.colorize(value); }
 }

@@ -59,6 +59,7 @@ public final class Odysseia extends JavaPlugin {
     private org.metamechanists.odysseia.listeners.MaintenanceGuardListener maintenanceGuard;
     private org.metamechanists.odysseia.economy.EconomyWatchdog economyWatchdog;
     private org.metamechanists.odysseia.listeners.ProtectedEntityPersistenceListener protectedEntityPersistence;
+    private org.metamechanists.odysseia.economy.EconomyLedger economyLedger;
     private org.metamechanists.odysseia.listeners.ResourcePackListener resourcePack;
     private org.metamechanists.odysseia.services.VipExpiryAlertService vipExpiryAlertService;
     private org.metamechanists.odysseia.services.ServerChangelogService changelogService;
@@ -175,6 +176,7 @@ public final class Odysseia extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(chatFilter, this);
         Bukkit.getPluginManager().registerEvents(shopMenu, this);
         Bukkit.getPluginManager().registerEvents(new org.metamechanists.odysseia.listeners.StoreCommandGuardListener(), this);
+        Bukkit.getPluginManager().registerEvents(new org.metamechanists.odysseia.listeners.ArmorVariantListener(), this);
         this.resourcePack = new org.metamechanists.odysseia.listeners.ResourcePackListener(this);
         Bukkit.getPluginManager().registerEvents(resourcePack, this);
         Bukkit.getPluginManager().registerEvents(
@@ -343,6 +345,8 @@ public final class Odysseia extends JavaPlugin {
         // SII: vigilante de economia (INC-065). Arranca un tick despues para que Vault y sBank ya esten registrados.
         this.economyWatchdog = new org.metamechanists.odysseia.economy.EconomyWatchdog(this);
         Bukkit.getScheduler().runTaskLater(this, economyWatchdog::start, 60L);
+        this.economyLedger = new org.metamechanists.odysseia.economy.EconomyLedger(this);
+        Bukkit.getScheduler().runTaskLater(this, economyLedger::start, 60L);
         Bukkit.getPluginManager().registerEvents(maintenanceGuard, this);
         this.protectedEntityPersistence = new org.metamechanists.odysseia.listeners.ProtectedEntityPersistenceListener(this);
         Bukkit.getPluginManager().registerEvents(this.protectedEntityPersistence, this);
@@ -353,6 +357,10 @@ public final class Odysseia extends JavaPlugin {
         this.changelogService.scheduleBootAudit();
         registerDynamicCommand("serverchangelog", new org.metamechanists.odysseia.commands.ChangelogCommand(this, changelogService));
         Bukkit.getPluginManager().registerEvents(new org.metamechanists.odysseia.listeners.FastMachinesProtectionListener(this), this);
+        org.metamechanists.odysseia.listeners.ProtectionBorderListener protectionBorder =
+                new org.metamechanists.odysseia.listeners.ProtectionBorderListener(this);
+        Bukkit.getPluginManager().registerEvents(protectionBorder, this);
+        getCommand("borde").setExecutor(protectionBorder);
         Bukkit.getPluginManager().registerEvents(automation, this);
         Bukkit.getPluginManager().registerEvents(new org.metamechanists.odysseia.listeners.BedrockRangeGuardListener(this), this);
         Bukkit.getPluginManager().registerEvents(new org.metamechanists.odysseia.listeners.SlimefunSpawnerLimitListener(this), this);
@@ -685,6 +693,9 @@ public final class Odysseia extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (economyLedger != null) {
+            economyLedger.stop();
+        }
         if (economyWatchdog != null) {
             economyWatchdog.stop();
         }
@@ -1163,6 +1174,10 @@ public final class Odysseia extends JavaPlugin {
 
     public org.metamechanists.odysseia.listeners.ResourcePackListener getResourcePack() {
         return resourcePack;
+    }
+
+    public org.metamechanists.odysseia.economy.EconomyLedger getEconomyLedger() {
+        return economyLedger;
     }
 
     public org.metamechanists.odysseia.economy.EconomyWatchdog getEconomyWatchdog() {
