@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -114,9 +115,13 @@ public final class ClasicoPurezaListener implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!esClasico(player.getWorld())) continue;
             for (Entity entity : player.getNearbyEntities(64, 64, 64)) {
-                if (entity instanceof Player) continue;
+                // Never touch dropped items: a datapack tag on an Item must not make a player lose it.
+                if (entity instanceof Player || entity instanceof Item) continue;
                 for (String tag : entity.getScoreboardTags()) {
                     if (etiquetas.stream().anyMatch(tag::startsWith)) {
+                        plugin.getLogger().info("[ClasicoPureza] removing " + entity.getType() + " tag=" + tag
+                                + " at " + entity.getWorld().getName() + " " + entity.getLocation().getBlockX()
+                                + "," + entity.getLocation().getBlockY() + "," + entity.getLocation().getBlockZ());
                         entity.remove();
                         break;
                     }
