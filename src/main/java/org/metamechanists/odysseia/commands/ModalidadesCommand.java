@@ -106,7 +106,7 @@ public final class ModalidadesCommand implements CommandExecutor, Listener {
                 "&c&l✖ Cerrar Menú",
                 List.of("&7Haz clic para salir del menú de modalidades."), false));
 
-        inventory.setItem(47, MenuUtils.buildItem(Material.CHEST, HEAD_MENU,
+        inventory.setItem(47, MenuUtils.buildItem(Material.CHEST, null,
                 "&6&l✦ Menú Principal &7(/menu)",
                 List.of(
                         "&8&m────────────────────────────────────────",
@@ -117,7 +117,7 @@ public final class ModalidadesCommand implements CommandExecutor, Listener {
                         "&8&m────────────────────────────────────────"
                 ), false));
 
-        inventory.setItem(49, MenuUtils.buildItem(Material.BOOK, HEAD_INFO,
+        inventory.setItem(49, MenuUtils.buildItem(Material.BOOK, null,
                 "&b&lℹ ¿Cómo Funciona la Red?",
                 List.of(
                         "&8&m────────────────────────────────────────",
@@ -133,7 +133,7 @@ public final class ModalidadesCommand implements CommandExecutor, Listener {
                         "&8&m────────────────────────────────────────"
                 ), false));
 
-        inventory.setItem(51, MenuUtils.buildItem(Material.EMERALD, HEAD_TIENDA,
+        inventory.setItem(51, MenuUtils.buildItem(Material.EMERALD, null,
                 "&e&l✦ Tienda Oficial Web",
                 List.of(
                         "&8&m────────────────────────────────────────",
@@ -146,7 +146,7 @@ public final class ModalidadesCommand implements CommandExecutor, Listener {
                         "&8&m────────────────────────────────────────"
                 ), false));
 
-        inventory.setItem(53, MenuUtils.buildItem(Material.BEACON, HEAD_SPAWN,
+        inventory.setItem(53, MenuUtils.buildItem(Material.BEACON, null,
                 "&a&l✦ Spawn Principal &7(/spawn)",
                 List.of(
                         "&8&m────────────────────────────────────────",
@@ -162,15 +162,7 @@ public final class ModalidadesCommand implements CommandExecutor, Listener {
     }
 
     private String resolveTexture(Modality modality) {
-        return switch (modality.id().toLowerCase(Locale.ROOT)) {
-            case "survival" -> HEAD_SLIMEFUN;
-            case "clasico" -> HEAD_CLASICO;
-            case "skyblock" -> HEAD_SKYBLOCK;
-            case "oneblock" -> HEAD_ONEBLOCK;
-            case "onechunk" -> HEAD_ONECHUNK;
-            case "laboratorio" -> HEAD_LABORATORIO;
-            default -> "";
-        };
+        return null;
     }
 
     private Material resolveFallbackMaterial(String iconName) {
@@ -207,9 +199,9 @@ public final class ModalidadesCommand implements CommandExecutor, Listener {
                 lore.add("&8▪ &eMundo: &fEspacio acotado a un chunk (16x16)");
                 lore.add("&8▪ &aSlimefun: &2Bucle dimensional infinito");
             }
-            case "laboratorio" -> {
-                lore.add("&8▪ &eModo: &bCreativo completo para pruebas");
-                lore.add("&8▪ &cSeguridad: &7Se reinicia cada lunes; nada sale");
+            case "towny" -> {
+                lore.add("&8▪ &eMundo: &fTowny Vanilla+ (Overworld + Nether + End)");
+                lore.add("&8▪ &aReglas: &2Sin Slimefun &8· &fCiudades, Naciones y Crafteos");
             }
             default -> {
                 if (!modality.worlds().isEmpty()) {
@@ -335,7 +327,10 @@ public final class ModalidadesCommand implements CommandExecutor, Listener {
             }
             player.playSound(player.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.2f);
             player.closeInventory();
-            if (!target.command().isBlank()) {
+            if (target.id().equalsIgnoreCase("towny")) {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(),
+                        "execute in minecraft:towny_world run tp " + player.getName() + " 0.5 64 0.5 180 0");
+            } else if (!target.command().isBlank()) {
                 player.performCommand(target.command());
             }
         }
