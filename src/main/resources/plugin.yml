@@ -33,9 +33,6 @@ commands:
   clasico:
     description: Te lleva a la modalidad Clasico.
     aliases: [classic, vanilla]
-  laboratorio:
-    description: Te lleva al Laboratorio creativo de pruebas.
-    aliases: [lab, laboratory]
   bienvenida:
     description: Abre el menu de bienvenida (Slimefun, SkyBlock, OneBlock).
     aliases: [welcome, inicio, empezar]

@@ -896,7 +896,6 @@ native-menus:
         - '&8▪ &aSurvival Slimefun &8· &fMaquinarias y magia'
         - '&8▪ &2Survival Clásico &8· &fVanilla+ con Terralith'
         - '&8▪ &bSkyBlock &8· &dOneBlock &8· &6OneChunk'
-        - '&8▪ &eLaboratorio Creativo'
         - ''
         - '&e➤ Clic para abrir &a/modalidades'
         - '&8&m────────────────────────────────────────'
@@ -4561,14 +4560,6 @@ modalidades:
       - oneblock_world
       - oneblock_world_nether
       - oneblock_world_the_end
-    laboratorio:
-      nombre: '&eLaboratorio'
-      descripcion: Creativo para probar maquinas. Se borra cada lunes. Nada sale de
-        aqui.
-      icono: CRAFTING_TABLE
-      comando: laboratorio
-      mundos:
-      - laboratorio
     onechunk:
       nombre: '&6OneChunk'
       descripcion: Un solo chunk (16x16) con Slimefun y bucle dimensional infinito.
@@ -4588,7 +4579,6 @@ modalidades:
     - skyblock
     - oneblock
     - clasico
-    - laboratorio
     - onechunk
     comandos-restringidos:
       clasico:
@@ -4637,69 +4627,10 @@ modalidades:
         Aqui protege tu terreno con &eBentoBox&7.'
       tiendaprot: '&6DrakesCraft &8· &7La tienda de protecciones no esta disponible
         dentro de las islas.'
-    modalidades-lista-blanca:
-    - laboratorio
-    comandos-lista-blanca:
-      laboratorio:
-      - sf
-      - slimefun
-      - sf help
-      - slimefun help
-      - sf versions
-      - slimefun versions
-      - sf cheat
-      - slimefun cheat
-      - sf guide
-      - slimefun guide
-      - sf open_guide
-      - slimefun open_guide
-      - sf search
-      - slimefun search
-      - sf stats
-      - slimefun stats
-      - modalidad
-      - modalidades
-      - modalidades *
-      - modalidad *
-      - modos
-      - modos *
-      - modes
-      - modes *
-      - menu
-      - modos-menu
-      - lobby
-      - hub
-      - l
-      - spawn
-      - island
-      - is
-      - ob
-      - oc
-      - onechunk
-      - laboratorio
-      - survival
-      - clasico
-      - skyblock
-      - oneblock
-      - msg
-      - r
-      - reply
-      - tell
-      - w
-      - ignore
-      - help
-      - ayuda
-      - reglas
-      - rules
-      - discord
-      - web
-      - ping
-      - list
-      - lista
-      - who
+    modalidades-lista-blanca: []
+    comandos-lista-blanca: {}
     mensaje-lista-blanca: |-
-      &6DrakesCraft &8· &7En el &eLaboratorio&7 solo funcionan el catalogo seguro de &e/sf&7, comandos de salida, ayuda y chat.&r
-      &7Economia, almacenamientos y teletransportes estan aislados: nada de aqui sale a otra modalidad.
+      &6DrakesCraft &8· &7Comando no disponible en esta modalidad.&r
     mundos-boveda-global:
     - world
     - world_nether
@@ -4708,24 +4639,10 @@ modalidades:
     - pvadmin
     - pvimport
     - pvdebug
-  laboratorio:
-    max-slimefun-por-chunk: 120
-    fragmentos-items-explosivos:
-    - EXPLOSIVE
-    - TNT
-    - NUKE
-    - BOMB
-    - MISSILE
-    - WARHEAD
-    fragmentos-maquinas-peligrosas:
-    - CHUNK_LOADER
-    - TICK_ACCELERATOR
-    - TIME_ACCELERATOR
   spawn-por-modalidad:
     enabled: true
     mundos:
       survival: world
-      laboratorio: laboratorio
       clasico: clasico
     comando-lobby: lobby
     mundo-lobby: spawnwarps
