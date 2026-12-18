@@ -210,7 +210,6 @@ public final class Odysseia extends JavaPlugin {
         var viajeModalidad = new org.metamechanists.odysseia.commands.ModalityTravelCommand(this);
         getCommand("survival").setExecutor(viajeModalidad);
         getCommand("clasico").setExecutor(viajeModalidad);
-        getCommand("laboratorio").setExecutor(viajeModalidad);
         getCommand("buy").setExecutor(
                 new org.metamechanists.odysseia.commands.BuyCommand(this));
         Bukkit.getPluginManager().registerEvents(modalidadesCmd, this);

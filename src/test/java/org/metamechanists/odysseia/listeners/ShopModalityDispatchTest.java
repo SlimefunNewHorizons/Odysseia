@@ -65,17 +65,17 @@ class ShopModalityDispatchTest {
             "world, 10, tiendaprot, true", "clasico, 10, tiendaprot, true",
             "clasico_nether, 10, tiendaprot, true", "clasico_the_end, 10, tiendaprot, true",
             "bskyblock_world, 10, tiendaprot, false", "oneblock_world, 10, tiendaprot, false",
-            "onechunk_world, 10, tiendaprot, false", "laboratorio, 10, tiendaprot, false",
+            "onechunk_world, 10, tiendaprot, false",
             "world, 14, sfmercado, true", "clasico, 14, sfmercado, false",
             "clasico_nether, 14, sfmercado, false", "clasico_the_end, 14, sfmercado, false",
             "bskyblock_world, 14, sfmercado, true", "oneblock_world, 14, sfmercado, true",
-            "onechunk_world, 14, sfmercado, false", "laboratorio, 14, sfmercado, false",
+            "onechunk_world, 14, sfmercado, false",
             "world, 28, ultimateshop, true", "clasico, 28, ultimateshop, true",
             "bskyblock_world, 28, ultimateshop, true", "oneblock_world, 28, ultimateshop, true",
-            "onechunk_world, 28, ultimateshop, true", "laboratorio, 28, ultimateshop, false",
+            "onechunk_world, 28, ultimateshop, true",
             "world, 12, ca, true", "clasico, 12, ca, true",
             "bskyblock_world, 12, ca, true", "oneblock_world, 12, ca, true",
-            "onechunk_world, 12, ca, true", "laboratorio, 12, ca, false"
+            "onechunk_world, 12, ca, true"
     })
     void menuHonorsModalityBeforeDispatch(String world, int slot, String command, boolean allowed) {
         var target = server.getWorld(world);
