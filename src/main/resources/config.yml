@@ -4560,6 +4560,15 @@ modalidades:
       - oneblock_world
       - oneblock_world_nether
       - oneblock_world_the_end
+    towny:
+      nombre: '&eTowny Vanilla+'
+      descripcion: Construye tu ciudad, gestiona terrenos y comercia en Vanilla+.
+      icono: BELL
+      comando: towny
+      mundos:
+      - towny_world
+      - towny_world_nether
+      - towny_world_the_end
     onechunk:
       nombre: '&6OneChunk'
       descripcion: Un solo chunk (16x16) con Slimefun y bucle dimensional infinito.
