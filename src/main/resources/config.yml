@@ -4589,6 +4589,7 @@ modalidades:
     - oneblock
     - clasico
     - onechunk
+    - towny
     comandos-restringidos:
       clasico:
       - sf
@@ -4782,3 +4783,11 @@ island-fall-safety:
   - onechunk_world
   - onechunk_world_nether
   - onechunk_world_the_end
+
+clasico-pureza:
+  enabled: true
+  modalidades:
+  - clasico
+  - towny
+  mundos-extra:
+  - towny_dev
