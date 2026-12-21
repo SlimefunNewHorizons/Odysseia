@@ -502,6 +502,7 @@ blood-moon:
     id: dios_corrupto
   zombie-block-breaking:
     enabled: true
+    protection-buffer-blocks: 2
     allowed-materials:
     - DIRT
     - COARSE_DIRT
@@ -547,6 +548,16 @@ blood-moon:
     WITCH: 5
     VINDICATOR: 4
     EVOKER: 2
+  newbie-grace:
+    enabled: true
+    hours: 24.0
+    mode: wall-clock
+    warn-intervals-minutes:
+    - 120
+    - 60
+    - 30
+    - 10
+    - 5
   warden:
     enabled: true
     max-per-moon: 1
@@ -4579,6 +4590,11 @@ modalidades:
       - onechunk_world_nether
       - onechunk_world_the_end
   comando-spawn: spawn
+  chat-por-modalidad:
+    enabled: true
+    prefijo-global: '!'
+    permiso-espia: drakes.chat.spy
+    lobby-ve-todo: true
   bovedas:
     filas: 6
     cantidad-base: 3

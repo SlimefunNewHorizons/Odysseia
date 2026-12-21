@@ -62,7 +62,18 @@ public final class OdysseiaPlaceholderExpansion extends PlaceholderExpansion {
         // Modalidad en la que esta jugando, para mostrarla en el TAB.
         // El nombre lleva colores porque asi se define en config.yml; la variante _plain los
         // quita para quien necesite el texto suelto.
-        if (params.equalsIgnoreCase("modalidad") || params.equalsIgnoreCase("modalidad_plain")) {
+        if (params.equalsIgnoreCase("modalidad_tag")) {
+            Player online = player == null ? null : player.getPlayer();
+            if (online == null || plugin.getModalityService() == null) {
+                return "";
+            }
+            var modalidad = plugin.getModalityService().resolve(online);
+            if (modalidad == null) {
+                return "";
+            }
+            return shortModalityTag(modalidad.id());
+        }
+                if (params.equalsIgnoreCase("modalidad") || params.equalsIgnoreCase("modalidad_plain")) {
             Player online = player == null ? null : player.getPlayer();
             if (online == null || plugin.getModalityService() == null) {
                 return "";
@@ -99,5 +110,19 @@ public final class OdysseiaPlaceholderExpansion extends PlaceholderExpansion {
             return "";
         }
         return null;
+    }
+
+    static String shortModalityTag(String modalityId) {
+        if (modalityId == null || modalityId.isBlank()) return "";
+        return switch (modalityId.toLowerCase(java.util.Locale.ROOT)) {
+            case "survival" -> "[SV SF]";
+            case "clasico" -> "[CLASICO]";
+            case "skyblock" -> "[SKYBLOCK]";
+            case "oneblock" -> "[ONEBLOCK]";
+            case "onechunk" -> "[ONECHUNK]";
+            case "towny" -> "[TOWNY]";
+            case "lobby" -> "[LOBBY]";
+            default -> "[" + modalityId.toUpperCase(java.util.Locale.ROOT) + "]";
+        };
     }
 }
