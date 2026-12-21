@@ -67,6 +67,7 @@ public final class Odysseia extends JavaPlugin {
     private org.metamechanists.odysseia.services.GlobalPlaytimeService globalPlaytime;
     private org.metamechanists.odysseia.services.ThreadBudgetMonitor threadBudgetMonitor;
     private org.metamechanists.odysseia.integrations.DiscordTranslationBridgeService discordTranslationBridge;
+    private org.metamechanists.odysseia.integrations.ModalityDiscordChannelService modalityDiscordChannels;
     @Getter
     private org.metamechanists.odysseia.modalities.ModalityService modalityService;
     private org.metamechanists.odysseia.welcome.WelcomeMenuService welcomeMenuService;
@@ -198,8 +199,15 @@ public final class Odysseia extends JavaPlugin {
         this.modalityService = new org.metamechanists.odysseia.modalities.ModalityService(this);
         Bukkit.getPluginManager().registerEvents(
                 new org.metamechanists.odysseia.listeners.ModalityAdvancementListener(modalityService), this);
-        Bukkit.getPluginManager().registerEvents(
-                new org.metamechanists.odysseia.listeners.ModalityChatIsolationListener(this, modalityService), this);
+        org.metamechanists.odysseia.listeners.ModalityChatIsolationListener modalityChat =
+                new org.metamechanists.odysseia.listeners.ModalityChatIsolationListener(this, modalityService);
+        getServer().getPluginManager().registerEvents(modalityChat, this);
+        if (getServer().getPluginManager().getPlugin("DiscordSRV") != null) {
+            this.modalityDiscordChannels =
+                    new org.metamechanists.odysseia.integrations.ModalityDiscordChannelService(this, modalityChat);
+            // One tick later every soft dependency has been enabled
+            getServer().getScheduler().runTask(this, modalityDiscordChannels::register);
+        }
         getServer().getPluginManager().registerEvents(
                 new org.metamechanists.odysseia.listeners.ClasicoPurezaListener(this), this);
         org.metamechanists.odysseia.commands.ModalidadesCommand modalidadesCmd =
@@ -706,6 +714,7 @@ public final class Odysseia extends JavaPlugin {
         if (legacyCombat != null) {
             legacyCombat.retirarDeTodos();
         }
+        if (modalityDiscordChannels != null) modalityDiscordChannels.unregister();
         if (discordTranslationBridge != null) {
             discordTranslationBridge.unregisterDiscordSRV();
         }
