@@ -4590,6 +4590,10 @@ modalidades:
       - onechunk_world_nether
       - onechunk_world_the_end
   comando-spawn: spawn
+  chat-por-modalidad:
+    enabled: true
+    prefijo-global: '!'
+    permiso-espia: drakes.chat.spy
   bovedas:
     filas: 6
     cantidad-base: 3
