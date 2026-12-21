@@ -20,7 +20,11 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.Statistic;
 import org.bukkit.event.entity.EntitySpawnEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.projectiles.ProjectileSource;
@@ -86,6 +90,9 @@ public final class BloodMoonManager implements Listener {
     private BukkitTask hordeTask;
     private BukkitTask blockTask;
     private BukkitTask patrolTask;
+    private BukkitTask graceTask;
+    private final Map<UUID, Set<Integer>> graceWarningsSent = new HashMap<>();
+    private final Set<UUID> graceExpiredNotified = new HashSet<>();
     private boolean protectionWarningLogged;
     private boolean slimefunWarningLogged;
 
@@ -121,6 +128,7 @@ public final class BloodMoonManager implements Listener {
         blockTask = Bukkit.getScheduler().runTaskTimer(plugin, this::breakSoftBlocks, 40L, 40L);
         // Ronda que expulsa de las protecciones a lo que se haya colado.
         patrolTask = Bukkit.getScheduler().runTaskTimer(plugin, this::patrolProtections, 60L, 60L);
+        graceTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickNewbieGraceWarnings, 200L, 1200L);
     }
 
     public boolean forceStart(World world) {
@@ -153,6 +161,7 @@ public final class BloodMoonManager implements Listener {
         if (hordeTask != null) hordeTask.cancel();
         if (blockTask != null) blockTask.cancel();
         if (patrolTask != null) patrolTask.cancel();
+        if (graceTask != null) graceTask.cancel();
         activeMoons.values().forEach(this::removeHorde);
         activeMoons.clear();
     }
@@ -208,6 +217,14 @@ public final class BloodMoonManager implements Listener {
         announce(world, "&7Dentro de tu proteccion estas a salvo, y no veras nada.");
         announce(world, "&c&lSi quieres ver que trae esta horda, sal de tu zona de confort.");
         announce(world, "&8Al amanecer se disuelven todos. Se anunciara quien mato mas.");
+        for (Player player : world.getPlayers()) {
+            long rem = remainingGraceMillis(player);
+            if (rem > 0L) {
+                sendPrivate(player, "&a&l[PROTECCION NUEVO] &7Estas en tu periodo de gracia (&e"
+                        + formatDuration(rem) + "&7 restantes). La Horda te ignorara esta noche: "
+                        + "aprovecha para colocar tu bloque de proteccion y levantar muros.");
+            }
+        }
     }
 
     // ------------------------------------------------------------------ oleadas
@@ -236,6 +253,8 @@ public final class BloodMoonManager implements Listener {
                         || player.getGameMode() == org.bukkit.GameMode.CREATIVE) continue;
                 // La regla del evento: encerrado no ves nada.
                 if (isProtected(player.getLocation())) continue;
+                // Periodo de gracia para jugadores nuevos: no genera horda alrededor.
+                if (isInNewbieGrace(player)) continue;
                 candidatos.add(player);
             }
             if (candidatos.isEmpty()) continue;
@@ -445,8 +464,21 @@ public final class BloodMoonManager implements Listener {
      * y al grito del warden, que ignora armadura y atraviesa bloques.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHordeTarget(EntityTargetLivingEntityEvent event) {
+        if (!(event.getTarget() instanceof Player player)) return;
+        if (!event.getEntity().getScoreboardTags().contains(HORDE_TAG)) return;
+        if (isInNewbieGrace(player)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onHordeDamage(EntityDamageByEntityEvent event) {
-        if (!(event.getEntity() instanceof Player)) return;
+        if (!(event.getEntity() instanceof Player victim)) return;
+        if (isInNewbieGrace(victim) && isFromHorde(event.getDamager())) {
+            event.setCancelled(true);
+            return;
+        }
 
         Entity fuente = event.getDamager();
         if (fuente instanceof Projectile projectile) {
@@ -542,7 +574,22 @@ public final class BloodMoonManager implements Listener {
 
     private boolean canBreak(Block block) {
         if (block.getType().isAir() || !allowedBreakMaterials().contains(block.getType())) return false;
-        return !isProtected(block.getLocation());
+        if (isProtected(block.getLocation())) return false;
+        int buffer = Math.max(0, plugin.getConfig().getInt("blood-moon.zombie-block-breaking.protection-buffer-blocks", 2));
+        if (buffer > 0) {
+            Location base = block.getLocation();
+            int[][] offsets = {
+                    {buffer, 0, 0}, {-buffer, 0, 0},
+                    {0, 0, buffer}, {0, 0, -buffer},
+                    {0, buffer, 0}, {0, -buffer, 0}
+            };
+            for (int[] o : offsets) {
+                if (isProtected(base.clone().add(o[0], o[1], o[2]))) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private Set<Material> allowedBreakMaterials() {
@@ -703,6 +750,106 @@ public final class BloodMoonManager implements Listener {
     private void announce(World world, String message) {
         String formatted = ChatColor.translateAlternateColorCodes('&', message);
         for (Player player : world.getPlayers()) player.sendMessage(formatted);
+    }
+
+
+    // --------------------------------------------------------- gracia nuevos
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (!isAllowedWorld(player.getWorld())) return;
+        notifyGraceOnEnter(player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
+        Player player = event.getPlayer();
+        if (!isAllowedWorld(player.getWorld())) return;
+        notifyGraceOnEnter(player);
+    }
+
+    private void notifyGraceOnEnter(Player player) {
+        long rem = remainingGraceMillis(player);
+        if (rem <= 0L) return;
+        sendPrivate(player, "&e&l[AVISO HORDA] &7Tienes &a" + formatDuration(rem)
+                + " &7de periodo de gracia antes de quedar expuesto a la &cLuna de Sangre&7. "
+                + "Coloca tu &ebloque de proteccion&7 y construye muros a tiempo.");
+    }
+
+    private void tickNewbieGraceWarnings() {
+        if (!isNewbieGraceEnabled()) return;
+        List<Integer> thresholds = plugin.getConfig().getIntegerList("blood-moon.newbie-grace.warn-intervals-minutes");
+        if (thresholds.isEmpty()) thresholds = List.of(120, 60, 30, 10, 5);
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!isAllowedWorld(player.getWorld())) continue;
+            long rem = remainingGraceMillis(player);
+            UUID id = player.getUniqueId();
+            if (rem > 0L) {
+                long remMinutes = (rem + 59_999L) / 60_000L;
+                Set<Integer> sent = graceWarningsSent.computeIfAbsent(id, k -> new HashSet<>());
+                for (int mins : thresholds) {
+                    if (remMinutes <= mins && sent.add(mins)) {
+                        sendPrivate(player, "&e&l[AVISO HORDA] &7Te quedan &e" + formatDuration(rem)
+                                + " &7de gracia. Asegurate de tener tu &ebloque de proteccion&7 puesto y refugio listo.");
+                        break;
+                    }
+                }
+            } else if (graceWarningsSent.containsKey(id) && graceExpiredNotified.add(id)) {
+                sendPrivate(player, "&c&l[HORDA ACTIVA] &7Tu periodo de gracia ha terminado. "
+                        + "Durante la &cLuna de Sangre&7, la horda te cazara si sales de tu proteccion.");
+            }
+        }
+    }
+
+    boolean isNewbieGraceEnabled() {
+        return plugin.getConfig().getBoolean("blood-moon.newbie-grace.enabled", true);
+    }
+
+    public boolean isInNewbieGrace(Player player) {
+        return remainingGraceMillis(player) > 0L;
+    }
+
+    long remainingGraceMillis(Player player) {
+        if (player == null || !isNewbieGraceEnabled()) return 0L;
+        double hours = plugin.getConfig().getDouble("blood-moon.newbie-grace.hours", 24.0D);
+        if (hours <= 0.0D) return 0L;
+        long graceMs = (long) Math.round(hours * 3_600_000.0D);
+        String mode = plugin.getConfig().getString("blood-moon.newbie-grace.mode", "wall-clock");
+        if ("playtime".equalsIgnoreCase(mode)) {
+            long playedMs = (long) player.getStatistic(Statistic.PLAY_ONE_MINUTE) * 50L;
+            return Math.max(0L, graceMs - playedMs);
+        }
+        long firstPlayed = player.getFirstPlayed();
+        if (firstPlayed <= 0L) {
+            return graceMs;
+        }
+        long elapsedMs = Math.max(0L, System.currentTimeMillis() - firstPlayed);
+        return Math.max(0L, graceMs - elapsedMs);
+    }
+
+    static String formatDuration(long millis) {
+        long totalMinutes = Math.max(1L, (millis + 59_999L) / 60_000L);
+        long hours = totalMinutes / 60L;
+        long minutes = totalMinutes % 60L;
+        if (hours > 0L && minutes > 0L) return hours + "h " + minutes + "m";
+        if (hours > 0L) return hours + "h";
+        return minutes + "m";
+    }
+
+    private boolean isFromHorde(Entity damager) {
+        if (damager == null) return false;
+        if (damager.getScoreboardTags().contains(HORDE_TAG)) return true;
+        if (damager instanceof Projectile proj && proj.getShooter() instanceof Entity shooter) {
+            return shooter.getScoreboardTags().contains(HORDE_TAG);
+        }
+        return false;
+    }
+
+    private void sendPrivate(Player player, String message) {
+        if (player == null || !player.isOnline()) return;
+        player.sendMessage(ChatColor.translateAlternateColorCodes('&', message));
     }
 
     private static final class MoonState {
