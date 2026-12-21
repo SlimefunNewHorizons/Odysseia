@@ -4594,6 +4594,7 @@ modalidades:
     enabled: true
     prefijo-global: '!'
     permiso-espia: drakes.chat.spy
+    lobby-ve-todo: true
   bovedas:
     filas: 6
     cantidad-base: 3

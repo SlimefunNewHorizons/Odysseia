@@ -47,23 +47,25 @@ class ModalityChatIsolationListenerTest {
         Player survNether = mockPlayer("world_nether", false);
         Player clasico = mockPlayer("clasico", false);
         Player towny = mockPlayer("towny_world", false);
-        Player staffSpy = mockPlayer("spawnwarps", true);
+        Player lobbyGuest = mockPlayer("spawnwarps", false);
+        Player staffSpy = mockPlayer("clasico", true);
 
         // Normal message in Survival reaches Survival + Survival Nether + Staff Spy only
-        Set<Player> recipients = new HashSet<>(Set.of(surv1, survNether, clasico, towny, staffSpy));
+        Set<Player> recipients = new HashSet<>(Set.of(surv1, survNether, clasico, towny, lobbyGuest, staffSpy));
         AsyncPlayerChatEvent localEvent = new AsyncPlayerChatEvent(true, surv1, "hola survival", recipients);
         listener.onChat(localEvent);
         assertTrue(localEvent.getRecipients().contains(surv1));
         assertTrue(localEvent.getRecipients().contains(survNether));
+        assertTrue(localEvent.getRecipients().contains(lobbyGuest));
         assertTrue(localEvent.getRecipients().contains(staffSpy));
         assertFalse(localEvent.getRecipients().contains(clasico));
         assertFalse(localEvent.getRecipients().contains(towny));
 
         // Global prefix '!' reaches all modalities and strips '!'
-        Set<Player> allRecipients = new HashSet<>(Set.of(surv1, survNether, clasico, towny, staffSpy));
+        Set<Player> allRecipients = new HashSet<>(Set.of(surv1, survNether, clasico, towny, lobbyGuest, staffSpy));
         AsyncPlayerChatEvent globalEvent = new AsyncPlayerChatEvent(true, towny, "!alguien vende hierro?", allRecipients);
         listener.onChat(globalEvent);
-        assertEquals(5, globalEvent.getRecipients().size());
+        assertEquals(6, globalEvent.getRecipients().size());
         assertEquals("alguien vende hierro?", globalEvent.getMessage());
     }
 }

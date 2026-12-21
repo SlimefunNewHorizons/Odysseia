@@ -47,6 +47,7 @@ public final class ModalityChatIsolationListener implements Listener {
 
         String senderModality = resolveModalityId(sender);
         String spyPerm = plugin.getConfig().getString("modalidades.chat-por-modalidad.permiso-espia", "drakes.chat.spy");
+        boolean lobbySeesAll = plugin.getConfig().getBoolean("modalidades.chat-por-modalidad.lobby-ve-todo", true);
 
         Iterator<Player> it = event.getRecipients().iterator();
         while (it.hasNext()) {
@@ -54,7 +55,9 @@ public final class ModalityChatIsolationListener implements Listener {
             if (recipient == null) continue;
             if (recipient.getUniqueId().equals(sender.getUniqueId())) continue;
             if (spyPerm != null && !spyPerm.isEmpty() && recipient.hasPermission(spyPerm)) continue;
-            if (!senderModality.equalsIgnoreCase(resolveModalityId(recipient))) {
+            String recipientModality = resolveModalityId(recipient);
+            if (lobbySeesAll && "lobby".equalsIgnoreCase(recipientModality)) continue;
+            if (!senderModality.equalsIgnoreCase(recipientModality)) {
                 it.remove();
             }
         }
