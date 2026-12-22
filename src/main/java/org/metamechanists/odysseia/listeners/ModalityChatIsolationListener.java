@@ -1,7 +1,9 @@
 package org.metamechanists.odysseia.listeners;
 
+import io.papermc.paper.event.player.AsyncChatEvent;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -17,6 +19,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Isolates in-game chat recipients per modality using {@link ModalityService},
@@ -32,10 +37,17 @@ import java.util.Map;
  */
 public final class ModalityChatIsolationListener implements Listener {
 
+    /** DiscordSRV's own name for its main channel. */
+    public static final String GLOBAL_CHANNEL = "global";
+
     private final JavaPlugin plugin;
     private final ModalityService modalityService;
     private final Map<AsyncPlayerChatEvent, ChatRelay> pendingRelays =
             Collections.synchronizedMap(new IdentityHashMap<>());
+    /** Discord route per chat event. Weak, because DiscordSRV reads it after the event has ended. */
+    private final Map<Event, String> discordRoutes = Collections.synchronizedMap(new WeakHashMap<>());
+    /** Route of a player's current message, handed over from the legacy chat event to Paper's one. */
+    private final Map<UUID, String> currentRoutes = new ConcurrentHashMap<>();
 
     public ModalityChatIsolationListener(JavaPlugin plugin, ModalityService modalityService) {
         this.plugin = plugin;
@@ -56,13 +68,13 @@ public final class ModalityChatIsolationListener implements Listener {
             String stripped = message.substring(globalPrefix.length()).trim();
             if (!stripped.isEmpty()) {
                 event.setMessage(stripped);
+                setDiscordRoute(event, GLOBAL_CHANNEL);
                 pendingRelays.put(event, new ChatRelay(true, senderModality, List.of()));
                 return;
             }
         }
 
-        String spyPerm = plugin.getConfig().getString("modalidades.chat-por-modalidad.permiso-espia", "drakes.chat.spy");
-        boolean lobbySeesAll = plugin.getConfig().getBoolean("modalidades.chat-por-modalidad.lobby-ve-todo", true);
+        setDiscordRoute(event, senderModality);
 
         List<Player> taggedRecipients = new ArrayList<>();
         Iterator<Player> it = event.getRecipients().iterator();
@@ -74,10 +86,8 @@ public final class ModalityChatIsolationListener implements Listener {
             if (senderModality.equalsIgnoreCase(recipientModality)) {
                 continue; // Same modality: keep in standard event recipients
             }
-            boolean isSpy = spyPerm != null && !spyPerm.isEmpty() && recipient.hasPermission(spyPerm);
-            boolean isLobby = lobbySeesAll && "lobby".equalsIgnoreCase(recipientModality);
             it.remove();
-            if (isLobby || isSpy) {
+            if (seesOtherModalities(recipient, recipientModality)) {
                 taggedRecipients.add(recipient);
             }
         }
@@ -85,6 +95,22 @@ public final class ModalityChatIsolationListener implements Listener {
         if (!taggedRecipients.isEmpty()) {
             pendingRelays.put(event, new ChatRelay(false, senderModality, taggedRecipients));
         }
+    }
+
+    /**
+     * Paper calls the legacy event first and then this one for the same message. DiscordSRV
+     * listens to either of them, depending on its {@code UseModernPaperChatEvent} option.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onModernChat(AsyncChatEvent event) {
+        String route = currentRoutes.remove(event.getPlayer().getUniqueId());
+        if (route != null) discordRoutes.put(event, route);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void setDiscordRoute(AsyncPlayerChatEvent event, String route) {
+        discordRoutes.put(event, route);
+        currentRoutes.put(event.getPlayer().getUniqueId(), route);
     }
 
     @SuppressWarnings("deprecation")
@@ -118,16 +144,35 @@ public final class ModalityChatIsolationListener implements Listener {
         }
     }
 
-    boolean isEnabled() {
+    /**
+     * @return the DiscordSRV game channel for a chat event: a modality id, or {@code global} for {@code !} messages
+     */
+    public String discordRoute(Event event, Player sender) {
+        if (!isEnabled()) return GLOBAL_CHANNEL;
+        String route = event == null ? null : discordRoutes.get(event);
+        return route != null ? route : resolveModalityId(sender);
+    }
+
+    /** Lobby players (when {@code lobby-ve-todo} is on) and staff with the spy permission. */
+    public boolean seesOtherModalities(Player player, String modalityId) {
+        if ("lobby".equalsIgnoreCase(modalityId)
+                && plugin.getConfig().getBoolean("modalidades.chat-por-modalidad.lobby-ve-todo", true)) {
+            return true;
+        }
+        String spyPerm = plugin.getConfig().getString("modalidades.chat-por-modalidad.permiso-espia", "drakes.chat.spy");
+        return spyPerm != null && !spyPerm.isEmpty() && player.hasPermission(spyPerm);
+    }
+
+    public boolean isEnabled() {
         return plugin.getConfig().getBoolean("modalidades.chat-por-modalidad.enabled", true);
     }
 
-    String resolveModalityId(Player player) {
+    public String resolveModalityId(Player player) {
         Modality mod = modalityService.resolve(player);
         return mod != null ? mod.id() : ModalityService.FALLBACK_ID;
     }
 
-    static String coloredModalityTag(String modalityId) {
+    public static String coloredModalityTag(String modalityId) {
         if (modalityId == null || modalityId.isBlank()) return "&8[&7MC&8]";
         return switch (modalityId.toLowerCase(Locale.ROOT)) {
             case "survival" -> "&8[&aSV SF&8]";
