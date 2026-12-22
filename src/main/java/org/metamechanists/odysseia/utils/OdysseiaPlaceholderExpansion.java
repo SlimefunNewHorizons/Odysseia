@@ -62,6 +62,13 @@ public final class OdysseiaPlaceholderExpansion extends PlaceholderExpansion {
         // Modalidad en la que esta jugando, para mostrarla en el TAB.
         // El nombre lleva colores porque asi se define en config.yml; la variante _plain los
         // quita para quien necesite el texto suelto.
+        // Same ids as the DiscordSRV channel names
+        if (params.equalsIgnoreCase("modalidad_id")) {
+            Player online = player == null ? null : player.getPlayer();
+            return online == null || plugin.getModalityService() == null
+                    ? ""
+                    : plugin.getModalityService().resolve(online).id();
+        }
         if (params.equalsIgnoreCase("modalidad_tag")) {
             Player online = player == null ? null : player.getPlayer();
             if (online == null || plugin.getModalityService() == null) {
