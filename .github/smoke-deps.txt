@@ -1,0 +1,2 @@
+# Loaded by the shared compatibility test. The purchase engine links against the LuckPerms API at startup.
+modrinth:luckperms
