@@ -1,2 +1,4 @@
-# Loaded by the shared compatibility test. The purchase engine links against the LuckPerms API at startup.
+# Loaded by the shared compatibility test, as in production: the purchase engine links against the LuckPerms API
+# at startup and the economy watchdog against the Vault API.
 modrinth:luckperms
+https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar
