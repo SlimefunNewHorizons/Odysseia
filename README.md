@@ -12,7 +12,7 @@
 
 # ✦ Odysseia Core Engine ✦
 
-### The sovereign operational engine, transactional commerce gateway & server administration suite for DrakesCraft
+**The sovereign operational engine, transactional commerce gateway & server administration suite for DrakesCraft**
 
 [![Purpur](https://img.shields.io/badge/Purpur-26.2_%2F_1.21.11-FFA000?logo=purpur)](https://purpurmc.org/)
 [![Java](https://img.shields.io/badge/Java-21_%2F_25-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/)
