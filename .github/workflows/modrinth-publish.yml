@@ -190,9 +190,38 @@ jobs:
           PROJECT_LICENSE: ${{ vars.MODRINTH_LICENSE }}
         run: node .github/scripts/modrinth-ensure-project.mjs
 
-      - name: Publicar en Modrinth
-        # Se salta solo en dry_run: si el proyecto no existia, el paso anterior ya lo creo.
+      - name: Check if version already exists on Modrinth
+        id: dedup
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ steps.cfg.outputs.project_id }}
+          TARGET_VERSION: ${{ steps.jar.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const id = process.env.MODRINTH_PROJECT_ID;
+            const ver = (process.env.TARGET_VERSION || "").trim();
+            const token = process.env.MODRINTH_TOKEN;
+            (async () => {
+              const r = await fetch(`https://api.modrinth.com/v2/project/${encodeURIComponent(id)}/version`, {
+                headers: { Authorization: token, "User-Agent": "SlimefunNewHorizons/publicador" }
+              });
+              if (!r.ok) {
+                console.log(`Version check returned HTTP ${r.status}; proceeding.`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, "exists=false\n");
+                return;
+              }
+              const list = await r.json();
+              const exists = Array.isArray(list) && list.some(v => (v.version_number || "").trim() === ver);
+              console.log(`Target version "${ver}" already on Modrinth: ${exists}`);
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, `exists=${exists}\n`);
+            })();
+          '
+
+      - name: Publicar en Modrinth
+        # Skips on dry_run or when the exact version_number is already uploaded to Modrinth.
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) && steps.dedup.outputs.exists != 'true' }}
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: ${{ steps.cfg.outputs.project_id }}
