@@ -4491,6 +4491,7 @@ economy-guard:
     cooldown-seconds: 20
     window-seconds: 3600
     max-items-per-material: 3456
+    max-earnings-per-window: 20000
     blocked-materials:
     - COBBLESTONE
     - STONE
@@ -4714,6 +4715,23 @@ welcome-menu:
   enabled: true
   delay-ticks: 40
 events:
+  # Runs every week. Changes apply without a restart (/odysseia reload).
+  weekly:
+    enabled: true
+    timezone: America/Santiago
+    pre-announce-minutes: 10
+    min-players: 2
+    schedule:
+      fishing:
+        day: SATURDAY
+        time: '20:00'
+        rush: FISHING
+        minutes: 20
+      harvest:
+        day: SUNDAY
+        time: '18:00'
+        rush: HARVEST
+        minutes: 20
   november-calendar:
     enabled: false
     year: 2026
