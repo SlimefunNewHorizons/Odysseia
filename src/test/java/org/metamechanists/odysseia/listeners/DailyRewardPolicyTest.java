@@ -51,5 +51,7 @@ class DailyRewardPolicyTest {
         assertEquals(3_000, DailyRewardPolicy.amountFor(7));
         assertEquals(7_500, DailyRewardPolicy.amountFor(14));
         assertEquals(20_000, DailyRewardPolicy.amountFor(30));
+        assertEquals(7_500, DailyRewardPolicy.amountFor(31));
+        assertEquals(20_000, DailyRewardPolicy.amountFor(60));
     }
 }

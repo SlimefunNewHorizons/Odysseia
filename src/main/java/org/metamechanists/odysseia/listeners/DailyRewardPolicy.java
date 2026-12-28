@@ -26,7 +26,8 @@ public final class DailyRewardPolicy {
         return new Result(true, streak, amountFor(streak));
     }
 
+    /** The 20,000 reward is a milestone every 30 days, not a daily wage from day 30 onwards. */
     public static int amountFor(int streak) {
-        return streak >= 30 ? 20_000 : streak >= 14 ? 7_500 : streak >= 7 ? 3_000 : streak >= 3 ? 1_000 : 300;
+        return streak >= 30 && streak % 30 == 0 ? 20_000 : streak >= 14 ? 7_500 : streak >= 7 ? 3_000 : streak >= 3 ? 1_000 : 300;
     }
 }

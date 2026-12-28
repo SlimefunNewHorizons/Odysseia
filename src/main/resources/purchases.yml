@@ -80,7 +80,7 @@ products:
     dependencies: [LuckPerms, Vault, ProtectionStones]
     actions:
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: artemisa, duration: 30d, hierarchy: "5"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "450000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "350000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: artemisa}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: vipartemisa, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Artemisa entregada."}}
@@ -96,7 +96,7 @@ products:
     dependencies: [LuckPerms, Vault, ProtectionStones]
     actions:
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: afrodita, duration: 30d, hierarchy: "6"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "700000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "450000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: afrodita}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: vipafrodita, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Afrodita entregada."}}
@@ -112,7 +112,7 @@ products:
     dependencies: [LuckPerms, Vault, ProtectionStones]
     actions:
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: zeus, duration: 30d, hierarchy: "7"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "1500000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "600000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: zeus}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: vipzeus, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Zeus entregada."}}
@@ -130,7 +130,7 @@ products:
     actions:
       - {id: base-rank, type: LUCKPERMS_PERMANENT, refund: NOT_REVOCABLE, parameters: {group: polis}}
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: thor, duration: 30d, hierarchy: "8"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "2000000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "700000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: thor}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: vipthor, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Thor entregada."}}
@@ -148,7 +148,7 @@ products:
     actions:
       - {id: base-rank, type: LUCKPERMS_PERMANENT, refund: NOT_REVOCABLE, parameters: {group: polis}}
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: anubis, duration: 30d, hierarchy: "9"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "2500000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "800000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: anubis}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: vipanubis, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Anubis entregada."}}
@@ -166,7 +166,7 @@ products:
     actions:
       - {id: base-rank, type: LUCKPERMS_PERMANENT, refund: NOT_REVOCABLE, parameters: {group: polis}}
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: poseidon, duration: 30d, hierarchy: "10"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "3000000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "900000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: poseidon}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: vipposeidon, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Poseidón entregada."}}
@@ -184,7 +184,7 @@ products:
     actions:
       - {id: base-rank, type: LUCKPERMS_PERMANENT, refund: NOT_REVOCABLE, parameters: {group: polis}}
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: titanjapeto, duration: 30d, hierarchy: "11"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "4000000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "950000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: titanjapeto}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: titanjapeto, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Titán Japeto entregada."}}
@@ -202,7 +202,7 @@ products:
     actions:
       - {id: base-rank, type: LUCKPERMS_PERMANENT, refund: NOT_REVOCABLE, parameters: {group: polis}}
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: titanoceanus, duration: 30d, hierarchy: "12"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "5000000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "1000000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: titanoceanus}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: titanoceanus, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Titán Oceanus entregada."}}
@@ -220,7 +220,7 @@ products:
     actions:
       - {id: base-rank, type: LUCKPERMS_PERMANENT, refund: NOT_REVOCABLE, parameters: {group: polis}}
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: titanhiperion, duration: 30d, hierarchy: "13"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "6500000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "1100000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: titanhiperion}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: titanhiperion, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Titán Hiperión entregada."}}
@@ -238,7 +238,7 @@ products:
     actions:
       - {id: base-rank, type: LUCKPERMS_PERMANENT, refund: NOT_REVOCABLE, parameters: {group: polis}}
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: titancronos, duration: 30d, hierarchy: "14"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "8000000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "1150000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: titancronos}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: titancronos, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Titán Cronos entregada."}}
@@ -256,7 +256,7 @@ products:
     actions:
       - {id: base-rank, type: LUCKPERMS_PERMANENT, refund: NOT_REVOCABLE, parameters: {group: polis}}
       - {id: rank, type: LUCKPERMS_TEMPORARY, refund: AUTO_REVOKE, parameters: {group: titancaos, duration: 30d, hierarchy: "15"}}
-      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "10000000"}}
+      - {id: money, type: ECONOMY, refund: MANUAL_REVIEW, parameters: {amount: "1250000"}}
       - {id: kit, type: KIT, requires-online: true, refund: MANUAL_REVIEW, parameters: {kit: titancaos}}
       - {id: claim, type: PROTECTION_STONE, requires-online: true, refund: MANUAL_REVIEW, parameters: {alias: titancaos, amount: "1"}}
       - {id: notify, type: NOTIFICATION, requires-online: true, required: false, refund: NOT_REVOCABLE, parameters: {message: "&aCompra Titán Caos entregada."}}

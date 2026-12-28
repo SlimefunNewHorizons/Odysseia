@@ -492,6 +492,15 @@ public class EventoCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
+        if (!cal.isMasterEnabled()) {
+            sender.sendMessage(ChatColor.GOLD + "=== WEEKLY EVENTS (Chile time) ===");
+            List<String> weekly = eventManager.getWeeklyEvents().describe();
+            if (weekly.isEmpty()) sender.sendMessage(ChatColor.GRAY + "  No events scheduled.");
+            weekly.forEach(line -> sender.sendMessage(ChatColor.translateAlternateColorCodes('&', line)));
+            sender.sendMessage(ChatColor.GRAY + "  Mute announcements: " + ChatColor.WHITE + "/evento silenciar");
+            return;
+        }
+
         NovemberDaySpec today = cal.getTodaySpec();
         sender.sendMessage(ChatColor.GOLD + "=== CALENDARIO DE EVENTOS NOVIEMBRE 2026 (Hora Chile) ===");
         if (today != null) {

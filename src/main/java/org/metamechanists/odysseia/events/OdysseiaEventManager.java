@@ -11,6 +11,7 @@ import org.metamechanists.odysseia.events.boxes.StaffBoxRepository;
 import org.metamechanists.odysseia.events.calendar.EventOptOutStore;
 import org.metamechanists.odysseia.events.calendar.EventTelemetryLogger;
 import org.metamechanists.odysseia.events.calendar.NovemberCalendarScheduler;
+import org.metamechanists.odysseia.events.calendar.WeeklyEventScheduler;
 import org.metamechanists.odysseia.events.drop.SupplyDropEvent;
 import org.metamechanists.odysseia.events.model.ActiveEvent;
 import org.metamechanists.odysseia.events.pvp.EventPvPManager;
@@ -42,6 +43,7 @@ public class OdysseiaEventManager {
     @Getter private final EventPvPManager pvpManager;
     @Getter private final SeasonalEventManager seasonalManager;
     @Getter private final NovemberCalendarScheduler novemberCalendar;
+    @Getter private final WeeklyEventScheduler weeklyEvents;
 
     @Getter private RushEvent currentRush;
     @Getter private SupplyDropEvent currentDrop;
@@ -75,11 +77,13 @@ public class OdysseiaEventManager {
         this.pvpManager = new EventPvPManager(plugin, discordWebhookUrl);
         this.seasonalManager = new SeasonalEventManager(plugin, boostManager, discordWebhookUrl, optOutStore, pvpManager);
         this.novemberCalendar = new NovemberCalendarScheduler(plugin, this, telemetryLogger, optOutStore);
+        this.weeklyEvents = new WeeklyEventScheduler(plugin, this, telemetryLogger, optOutStore);
 
         registerListeners();
         startTickTask();
         seasonalManager.start();
         novemberCalendar.start();
+        weeklyEvents.start();
 
         plugin.getLogger().info("[OdysseiaEvents] Suite de Eventos inicializada correctamente.");
     }
@@ -184,6 +188,9 @@ public class OdysseiaEventManager {
         }
         if (novemberCalendar != null) {
             novemberCalendar.shutdown();
+        }
+        if (weeklyEvents != null) {
+            weeklyEvents.shutdown();
         }
     }
 }

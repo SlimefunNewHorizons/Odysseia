@@ -28,4 +28,19 @@ class CommerceRateLimiterTest {
         assertEquals(CommerceRateLimiter.Reason.ACCEPTED, decision.reason());
         assertEquals(20, decision.accepted().get(Material.WHEAT));
     }
+
+    @Test
+    void earningsCapIsSharedByAllMaterialsAndResetsWithTheWindow() {
+        CommerceRateLimiter limiter = new CommerceRateLimiter();
+        UUID player = UUID.randomUUID();
+        Map<Material, Double> prices = Map.of(Material.WHEAT, 1.0, Material.BLAZE_ROD, 8.0);
+        assertEquals(10, limiter.reserve(player, Map.of(Material.BLAZE_ROD, 10), 1_000L, 0L, 10_000L, 1000, prices, 100.0)
+                .accepted().get(Material.BLAZE_ROD));
+        assertEquals(20, limiter.reserve(player, Map.of(Material.WHEAT, 500), 2_000L, 0L, 10_000L, 1000, prices, 100.0)
+                .accepted().get(Material.WHEAT));
+        assertEquals(CommerceRateLimiter.Reason.QUOTA_REACHED,
+                limiter.reserve(player, Map.of(Material.WHEAT, 1), 3_000L, 0L, 10_000L, 1000, prices, 100.0).reason());
+        assertEquals(100, limiter.reserve(player, Map.of(Material.WHEAT, 500), 12_000L, 0L, 10_000L, 1000, prices, 100.0)
+                .accepted().get(Material.WHEAT));
+    }
 }

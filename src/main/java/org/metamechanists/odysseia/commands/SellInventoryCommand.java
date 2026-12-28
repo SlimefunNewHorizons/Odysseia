@@ -191,14 +191,15 @@ public final class SellInventoryCommand implements CommandExecutor {
         long cooldownMillis = Math.clamp(configLong("economy-guard.sell-inventory.cooldown-seconds", 20L), 5L, 300L) * 1000L;
         long windowMillis = Math.clamp(configLong("economy-guard.sell-inventory.window-seconds", 3600L), 60L, 86_400L) * 1000L;
         int maxPerMaterial = Math.clamp(configInt("economy-guard.sell-inventory.max-items-per-material", 3456), 64, 100_000);
+        double maxEarnings = Math.clamp(configLong("economy-guard.sell-inventory.max-earnings-per-window", 20_000L), 100L, 100_000_000L);
         CommerceRateLimiter.Decision decision = rateLimiter.reserve(player.getUniqueId(), requestedByMaterial,
-                now, cooldownMillis, windowMillis, maxPerMaterial);
+                now, cooldownMillis, windowMillis, maxPerMaterial, sellPrices, maxEarnings);
         if (decision.reason() == CommerceRateLimiter.Reason.COOLDOWN) {
             player.sendMessage(ChatColor.RED + "⏳ Espera " + seconds(decision.retryAfterMillis()) + "s antes de vender otra vez.");
             return true;
         }
         if (decision.reason() == CommerceRateLimiter.Reason.QUOTA_REACHED) {
-            player.sendMessage(ChatColor.RED + "📦 Alcanzaste la cuota de venta por material. Intenta nuevamente en "
+            player.sendMessage(ChatColor.RED + "📦 Alcanzaste tu cuota de venta. Intenta nuevamente en "
                     + seconds(decision.retryAfterMillis()) + "s.");
             return true;
         }
