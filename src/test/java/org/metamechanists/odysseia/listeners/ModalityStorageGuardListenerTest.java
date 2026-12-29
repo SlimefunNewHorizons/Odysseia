@@ -134,7 +134,7 @@ class ModalityStorageGuardListenerTest {
 
         assertTrue(ModalityStorageGuardListener.matches(classic, ModalityStorageGuardListener.tokens("sf guide")));
         assertTrue(ModalityStorageGuardListener.matches(classic, ModalityStorageGuardListener.tokens("essentials:warp spawn")));
-        assertTrue(ModalityStorageGuardListener.matches(classic, ModalityStorageGuardListener.tokens("kit hermes")));
+        assertFalse(ModalityStorageGuardListener.matches(classic, ModalityStorageGuardListener.tokens("kit hermes")));
         assertFalse(ModalityStorageGuardListener.matches(classic, ModalityStorageGuardListener.tokens("home base")));
         assertFalse(ModalityStorageGuardListener.matches(classic, ModalityStorageGuardListener.tokens("homes")));
         assertFalse(ModalityStorageGuardListener.matches(classic, ModalityStorageGuardListener.tokens("sethome base")));

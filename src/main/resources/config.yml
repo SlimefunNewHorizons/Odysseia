@@ -1066,6 +1066,22 @@ native-menus:
       titancaos:
         material: NETHER_STAR
         name: '&5&lTitán Caos'
+# Version of every kit when it is claimed in a vanilla mode. A kit can still list its own
+# items with clasico-items or towny-items.
+vanilla-kits:
+  clasico:
+    name: Classic
+    max-enchant-level: 3
+    protection: true
+    netherite-kits: []
+    max-amounts: {GOLDEN_APPLE: 8, ENDER_PEARL: 8, TOTEM_OF_UNDYING: 1, MACE: 0}
+  towny:
+    name: Towny
+    max-enchant-level: 5
+    protection: false
+    netherite-kits: [titanjapeto, titanoceanus, titanhiperion, titancronos, titancaos]
+    max-amounts: {GOLDEN_APPLE: 16, ENDER_PEARL: 16, TOTEM_OF_UNDYING: 2, MACE: 1}
+
 kits:
   minero:
     cooldown: '-1'
@@ -4619,8 +4635,6 @@ modalidades:
       - pwarps
       - playerwarp
       - playerwarps
-      - kit
-      - kits
       - fly
       - speed
       - god

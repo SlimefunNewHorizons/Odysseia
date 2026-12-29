@@ -207,4 +207,45 @@ class KitDeliveryServiceClasicoTest {
         assertEquals(ActionResult.Status.WAITING_FOR_PLAYER, fullResult.status());
         assertEquals(null, player.nextMessage());
     }
+
+    @Test
+    void vipKitsAreScaledToEachVanillaMode() {
+        YamlConfiguration shipped = YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/config.yml"));
+        config.set("vanilla-kits", shipped.getConfigurationSection("vanilla-kits"));
+        config.set("modalidades.modos.towny.mundos", List.of("towny_world"));
+        plugin.getModalityService().reload();
+        List<Map<String, Object>> items = List.of(
+                Map.of("material", "NETHERITE_CHESTPLATE", "unbreakable", true, "soulbound", true,
+                        "lore", List.of("&7Theme", "&c[Vinculo Divino] Soulbound"),
+                        "enchantments", Map.of("blast_protection", 36, "protection", 40, "unbreaking", 30)),
+                Map.of("material", "TOTEM_OF_UNDYING", "amount", 11),
+                Map.of("material", "GOLDEN_APPLE", "amount", 64),
+                Map.of("material", "MACE"));
+        for (String kit : List.of("zeus", "titancaos")) config.set("kits." + kit + ".vanilla-items", items);
+
+        player.teleport(clasicoWorld.getSpawnLocation());
+        assertKit("titancaos", Material.DIAMOND_CHESTPLATE, 3, 1, 8, 0);
+        player.teleport(server.addSimpleWorld("towny_world").getSpawnLocation());
+        assertKit("zeus", Material.DIAMOND_CHESTPLATE, 4, 2, 16, 1);
+        assertKit("titancaos", Material.NETHERITE_CHESTPLATE, 4, 2, 16, 1);
+    }
+
+    private void assertKit(String kit, Material chest, int protection, int totems, int apples, int maces) {
+        player.getInventory().clear();
+        assertEquals(ActionResult.Status.COMPLETED, service.deliver(player, kit, "t-" + java.util.UUID.randomUUID()).status());
+        ItemStack armor = player.getInventory().getItem(0);
+        assertEquals(chest, armor.getType());
+        assertEquals(protection, armor.getEnchantmentLevel(Enchantment.PROTECTION));
+        assertEquals(0, armor.getEnchantmentLevel(Enchantment.BLAST_PROTECTION));
+        assertFalse(armor.getItemMeta().isUnbreakable());
+        assertEquals(1, armor.getItemMeta().getLore().size());
+        assertEquals(totems, count(Material.TOTEM_OF_UNDYING));
+        assertEquals(apples, count(Material.GOLDEN_APPLE));
+        assertEquals(maces, count(Material.MACE));
+    }
+
+    private int count(Material material) {
+        return java.util.Arrays.stream(player.getInventory().getStorageContents())
+                .filter(item -> item != null && item.getType() == material).mapToInt(ItemStack::getAmount).sum();
+    }
 }

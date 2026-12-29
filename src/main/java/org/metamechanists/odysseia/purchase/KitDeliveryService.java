@@ -10,7 +10,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.metamechanists.odysseia.Odysseia;
 import org.metamechanists.odysseia.kits.CustomContentResolver;
-import org.metamechanists.odysseia.modalities.ModalityService;
+import org.metamechanists.odysseia.kits.VanillaKitRules;
 
 import java.util.*;
 
@@ -33,29 +33,30 @@ public final class KitDeliveryService {
         ConfigurationSection section = plugin.getConfig().getConfigurationSection("kits." + kitName);
         if (section == null) return ActionResult.manual("Kit ausente en configuración: " + kitName);
         if (containsTransaction(player, transaction)) return ActionResult.manual("Se detectaron ítems de esta transacción; requiere reconciliación");
-        boolean clasico = player != null && ModalityService.isClasico(plugin.getModalityService(), player.getWorld());
-        List<Map<?, ?>> sourceItems = (clasico && section.isList("clasico-items"))
-                ? section.getMapList("clasico-items")
+        VanillaKitRules rules = VanillaKitRules.forPlayer(plugin, player);
+        List<Map<?, ?>> sourceItems = (rules != null && section.isList(rules.mode() + "-items"))
+                ? section.getMapList(rules.mode() + "-items")
                 : section.getMapList("vanilla-items");
         List<ItemStack> items = new ArrayList<>();
         boolean omittedSlimefun = false;
         for (Map<?, ?> values : sourceItems) {
-            if (clasico && values.get("slimefun-item") != null) {
+            if (rules != null && values.get("slimefun-item") != null) {
                 omittedSlimefun = true;
                 continue;
             }
-            List<ItemStack> stacks = createItems(values, transaction, clasico);
+            List<ItemStack> stacks = createItems(kitName, values, transaction, rules);
             if (stacks == null) return ActionResult.manual("Item inválido en kit " + kitName + ": " + values.get("material"));
             items.addAll(stacks);
         }
         if (!fits(player.getInventory(), items)) return ActionResult.waiting("Inventario sin espacio suficiente");
-        if (includeProtection) {
+        if (includeProtection && (rules == null || rules.protection())) {
             ActionResult protection = deliverConfiguredProtection(player, section);
             if (protection.status() != ActionResult.Status.COMPLETED) return protection;
         }
         for (ItemStack item : items) player.getInventory().addItem(item);
-        if (omittedSlimefun) {
-            player.sendMessage(color("&e[Clásico] &7Los ítems de Slimefun del kit se omitieron por estar en Clásico."));
+        if (rules != null && (omittedSlimefun || !kitName.startsWith("inicial"))) {
+            player.sendMessage(color("&e[" + rules.displayName() + "] &7You got the version of this kit made for this mode: "
+                    + "vanilla gear, without Slimefun items or divine stats."));
         }
         return ActionResult.completed("kit=" + kitName + ";items=" + items.size());
     }
@@ -80,8 +81,8 @@ public final class KitDeliveryService {
                 if (amount < 1 || amount > 64) errors.add(kit + ": cantidad de ProtectionStone fuera de 1..64");
             }
             validateItemList(kit, "vanilla-items", section.getMapList("vanilla-items"), false, errors);
-            if (section.isList("clasico-items")) {
-                validateItemList(kit, "clasico-items", section.getMapList("clasico-items"), true, errors);
+            for (String list : List.of("clasico-items", "towny-items")) {
+                if (section.isList(list)) validateItemList(kit, list, section.getMapList(list), true, errors);
             }
         }
         return errors;
@@ -94,7 +95,7 @@ public final class KitDeliveryService {
             String path = kit + "." + listKey + "[" + index + "]";
             boolean fromSlimefun = values.get("slimefun-item") != null;
             if (forbidSlimefun && fromSlimefun) {
-                errors.add(path + ": clasico-items no puede contener slimefun-item");
+                errors.add(path + ": " + listKey + " no puede contener slimefun-item");
                 continue;
             }
             boolean fromSpecial = values.get("special-item") != null;
@@ -121,8 +122,8 @@ public final class KitDeliveryService {
         }
     }
 
-    private List<ItemStack> createItems(Map<?, ?> values, String transaction, boolean clasico) {
-        if (clasico && values.get("slimefun-item") != null) {
+    private List<ItemStack> createItems(String kitName, Map<?, ?> values, String transaction, VanillaKitRules rules) {
+        if (rules != null && values.get("slimefun-item") != null) {
             return List.of();
         }
         // Un kit puede partir de un item especial (Papa de mar con PDC), Slimefun o vanilla.
@@ -147,6 +148,12 @@ public final class KitDeliveryService {
                 : Material.matchMaterial(String.valueOf(values.get("material")));
         if (material == null) return null;
         int amount = integer(values.get("amount"), 1);
+        if (rules != null) {
+            material = rules.material(kitName, material);
+            amount = rules.amount(material, amount);
+            if (amount < 1) return List.of();
+            item = null;
+        }
         if (item == null) item = new ItemStack(material, 1);
         item.setAmount(1);
         ItemMeta meta = item.getItemMeta();
@@ -154,7 +161,9 @@ public final class KitDeliveryService {
         Object name = values.get("name");
         if (name != null) meta.setDisplayName(color(String.valueOf(name)));
         Object loreValue = values.get("lore");
-        if (loreValue instanceof List<?> lore) meta.setLore(lore.stream().map(value -> color(String.valueOf(value))).toList());
+        if (loreValue instanceof List<?> lore) meta.setLore(lore.stream()
+                .filter(value -> rules == null || !String.valueOf(value).contains("Soulbound"))
+                .map(value -> color(String.valueOf(value))).toList());
         if (meta instanceof BookMeta bookMeta) {
             String rawTitle = String.valueOf(values.containsKey("book-title")
                     ? values.get("book-title") : "Guía de DrakesCraft");
@@ -188,17 +197,11 @@ public final class KitDeliveryService {
             if (cmdVal >= 0) meta.setCustomModelData(cmdVal);
         }
         Object enchantments = values.get("enchantments");
-        if (enchantments instanceof Map<?, ?> map) {
+        if (rules != null) {
+            if (enchantments instanceof Map<?, ?> map) rules.enchant(item, meta, map);
+        } else if (enchantments instanceof Map<?, ?> map) {
             for (Map.Entry<?, ?> entry : map.entrySet()) {
                 Enchantment enchantment = CustomContentResolver.enchantment(String.valueOf(entry.getKey()));
-                if (clasico) {
-                    if (!CustomContentResolver.isVanillaEnchantment(enchantment)) {
-                        continue;
-                    }
-                    int level = CustomContentResolver.clampVanillaLevel(enchantment, integer(entry.getValue(), 1));
-                    meta.addEnchant(enchantment, level, true);
-                    continue;
-                }
                 // Nunca entregar un kit reducido: si su proveedor de encantamientos no está
                 // cargado, abortar el ítem y con ello la entrega atómica del kit.
                 if (enchantment == null) {
@@ -220,6 +223,20 @@ public final class KitDeliveryService {
                 }
             }
         }
+        if (rules == null) applyDivineTraits(meta, values);
+        meta.getPersistentDataContainer().set(transactionKey, PersistentDataType.STRING, transaction);
+        item.setItemMeta(meta);
+        List<ItemStack> stacks = new ArrayList<>();
+        for (int remaining = Math.max(1, amount); remaining > 0; remaining -= material.getMaxStackSize()) {
+            ItemStack stack = item.clone();
+            stack.setAmount(Math.min(remaining, material.getMaxStackSize()));
+            stacks.add(stack);
+        }
+        return stacks;
+    }
+
+    /** Attributes, unbreakable, soulbound and set powers, which only exist outside the vanilla modes. */
+    private void applyDivineTraits(ItemMeta meta, Map<?, ?> values) {
         Object attributes = values.get("attributes");
         if (attributes instanceof Map<?, ?> attributeMap) {
             org.metamechanists.odysseia.kits.CustomContentResolver.applyAttributes(meta, attributeMap);
@@ -243,15 +260,6 @@ public final class KitDeliveryService {
                 }
             }
         }
-        meta.getPersistentDataContainer().set(transactionKey, PersistentDataType.STRING, transaction);
-        item.setItemMeta(meta);
-        List<ItemStack> stacks = new ArrayList<>();
-        for (int remaining = Math.max(1, amount); remaining > 0; remaining -= material.getMaxStackSize()) {
-            ItemStack stack = item.clone();
-            stack.setAmount(Math.min(remaining, material.getMaxStackSize()));
-            stacks.add(stack);
-        }
-        return stacks;
     }
 
     /**

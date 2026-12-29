@@ -17,12 +17,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.metamechanists.odysseia.kits.KitClaimService;
+import org.metamechanists.odysseia.kits.VanillaKitRules;
 
 /** Punto único de reclamación pública para kits configurados por Odysseia. */
 public final class KitCommand implements CommandExecutor, TabCompleter {
     private final Odysseia plugin;
     private final KitDeliveryService delivery;
     private final KitClaimService claims;
+    private final java.util.Set<String> confirmations = new java.util.HashSet<>();
 
     private static final java.util.Map<String, String> KIT_ALIASES = java.util.Map.of(
             "initial", "inicial",
@@ -78,12 +80,28 @@ public final class KitCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        VanillaKitRules rules = VanillaKitRules.forPlayer(plugin, player);
+        if (rules != null) {
+            if (kit.startsWith("inicial")
+                    && !kit.equals(plugin.getConfig().getString("starter-kit.por-modalidad." + rules.mode()))) {
+                player.sendMessage(color("&cThat starter kit belongs to another mode."));
+                return true;
+            }
+            // The cooldown is shared by every mode, so a reduced kit is never claimed by accident.
+            if (!kit.startsWith("inicial") && confirmations.add(player.getUniqueId() + ":" + rules.mode() + ":" + kit)) {
+                player.sendMessage(color("&eHere you get the &f" + rules.displayName() + " &eversion of this kit: vanilla gear, "
+                        + "no Slimefun items or divine stats. It uses the same claim as the full kit. "
+                        + "&7Run &f/kit " + kit + " &7again to claim it here."));
+                return true;
+            }
+        }
         ActionResult result = delivery.deliver(player, kit, "public-kit-" + UUID.randomUUID());
         if (result.status() != ActionResult.Status.COMPLETED) {
             player.sendMessage(color("&cNo se pudo entregar: &f" + result.detail()));
             return true;
         }
         claims.record(player.getUniqueId(), kit);
+        if (rules != null) confirmations.remove(player.getUniqueId() + ":" + rules.mode() + ":" + kit);
         String cooldown = section.getString("cooldown", "30d");
         String claimMessage = KitClaimService.parseDuration(cooldown) < 0L
                 ? "&aKit &f" + kit + " &aentregado. Es una reclamación única."
