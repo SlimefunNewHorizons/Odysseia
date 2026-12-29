@@ -4,7 +4,7 @@
 > **Créditos y licencia.** Port y mantenimiento por [JackStar6677-1](https://github.com/JackStar6677-1) y [DrakesCraft Labs](https://github.com/SlimefunNewHorizons). Autores originales: [JackStar6677](https://github.com/JackStar6677), JackStar6677-1 (plugin.yml). Licencia original: **GNU General Public License v3.0**. Detalle en [docs/UPSTREAM_ATTRIBUTION.md](docs/UPSTREAM_ATTRIBUTION.md).
 <!-- credits:end -->
 
-> **Branches / Ramas.** `main`: Paper/Purpur 1.21.11 (Java 21). `port-26x`: Paper/Purpur 26.x (production: Purpur 26.2, Java 25). If another section of this README says otherwise, this note prevails. / Si otra seccion de este README dice otra cosa, prevalece esta nota.
+> **Branches / Ramas.** `main` is the production line (Purpur 26.2, built with Java 21). `port-26x` is archived (tag `archive/port-26x-20261221`): do not base new work on it. / `main` es la linea de produccion (Purpur 26.2, se compila con Java 21). `port-26x` esta archivada: no partir de ella.
 
 <div align="center">
 
@@ -52,7 +52,7 @@ Built with a hybrid **Java 21 Bukkit Core** and an accompanying **Rust 2021 high
 
 ## Guarded RTP candidate (#556)
 
-`main` targets Paper 1.21.11 / Java 21; `port-26x` targets Paper 26.2 / Java 25.
+`main` is the production line (Purpur 26.2); `port-26x` is archived.
 The current RTP patch is pending deployment and real Java/Bedrock validation.
 Bedrock RTP keeps `world`, `clasico` and their Nether variants, clips its search
 against the actual border (including displaced centers) and coordinate limits,
