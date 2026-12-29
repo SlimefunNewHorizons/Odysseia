@@ -140,7 +140,14 @@ public final class ClasicoSlimefunGuardListener implements Listener {
         if (!item.hasItemMeta()) {
             return false;
         }
-        if (item.getType().isEdible() && plugin != null && PapaDeMarItem.marcada(plugin, item)) {
+        // La Papa de mar es comida, no un objeto Slimefun: se permite tanto la marcada como la antigua,
+        // que puede arrastrar datos de otros plugins. La antigua exige el lore completo, que no se
+        // puede falsificar desde el juego. En Clasico no aplica efectos especiales.
+        if (item.getType().isEdible() && plugin != null && (PapaDeMarItem.marcada(plugin, item)
+                || PapaDeMarItem.pareceAntigua(item,
+                        plugin.getConfig().getString("papa-de-mar.item.material", "BAKED_POTATO"),
+                        plugin.getConfig().getString("papa-de-mar.item.name", "&6&l✦ Papa de mar ✦"),
+                        plugin.getConfig().getStringList("papa-de-mar.item.lore")))) {
             return false;
         }
 
