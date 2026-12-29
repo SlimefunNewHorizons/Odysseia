@@ -25,6 +25,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.plugin.Plugin;
 import org.metamechanists.odysseia.modalities.ModalityService;
+import org.metamechanists.odysseia.papa.PapaDeMarItem;
 
 import java.io.File;
 import java.io.IOException;
@@ -137,6 +138,9 @@ public final class ClasicoSlimefunGuardListener implements Listener {
             return false;
         }
         if (!item.hasItemMeta()) {
+            return false;
+        }
+        if (item.getType().isEdible() && plugin != null && PapaDeMarItem.marcada(plugin, item)) {
             return false;
         }
 

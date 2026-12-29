@@ -9,6 +9,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.inventory.ItemStack;
 import org.metamechanists.odysseia.Odysseia;
+import org.metamechanists.odysseia.modalities.ModalityService;
 
 public final class ItemConsumeListener implements Listener {
 
@@ -23,6 +24,9 @@ public final class ItemConsumeListener implements Listener {
         ItemStack item = e.getItem();
         if (isPapaDeMar(item)) {
             Player p = e.getPlayer();
+            if (ModalityService.isClasico(plugin.getModalityService(), p.getWorld())) {
+                return;
+            }
             int food = plugin.getConfig().getInt("papa-de-mar.food-restored", 1);
             double sat = plugin.getConfig().getDouble("papa-de-mar.saturation-restored", 8.4);
             
