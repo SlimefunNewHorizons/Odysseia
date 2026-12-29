@@ -17,6 +17,7 @@ import org.metamechanists.odysseia.Odysseia;
 import org.metamechanists.odysseia.economy.CommerceRateLimiter;
 
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -24,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Permite a los jugadores vender de forma rápida y 100% segura los ítems de recursos
@@ -192,7 +194,7 @@ public final class SellInventoryCommand implements CommandExecutor {
         long windowMillis = Math.clamp(configLong("economy-guard.sell-inventory.window-seconds", 3600L), 60L, 86_400L) * 1000L;
         int maxPerMaterial = Math.clamp(configInt("economy-guard.sell-inventory.max-items-per-material", 3456), 64, 100_000);
         double maxEarnings = Math.clamp(configLong("economy-guard.sell-inventory.max-earnings-per-window", 20_000L), 100L, 100_000_000L);
-        CommerceRateLimiter.Decision decision = rateLimiter.reserve(player.getUniqueId(), requestedByMaterial,
+        CommerceRateLimiter.Decision decision = rateLimiter.reserve(quotaKey(player), requestedByMaterial,
                 now, cooldownMillis, windowMillis, maxPerMaterial, sellPrices, maxEarnings);
         if (decision.reason() == CommerceRateLimiter.Reason.COOLDOWN) {
             player.sendMessage(ChatColor.RED + "⏳ Espera " + seconds(decision.retryAfterMillis()) + "s antes de vender otra vez.");
@@ -229,6 +231,16 @@ public final class SellInventoryCommand implements CommandExecutor {
         player.sendMessage("");
 
         return true;
+    }
+
+    /** Each mode has its own wallet, so each one has its own quota. */
+    private UUID quotaKey(Player player) {
+        var modalities = plugin.getModalityService();
+        return modalities == null ? player.getUniqueId() : quotaKey(player.getUniqueId(), modalities.resolve(player).id());
+    }
+
+    static UUID quotaKey(UUID player, String modality) {
+        return UUID.nameUUIDFromBytes((player + ":" + modality).getBytes(StandardCharsets.UTF_8));
     }
 
     private Set<Material> blockedMaterials() {

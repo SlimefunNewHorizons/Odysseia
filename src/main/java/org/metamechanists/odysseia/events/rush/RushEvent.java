@@ -12,10 +12,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.block.Block;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.metamechanists.odysseia.Odysseia;
 import org.metamechanists.odysseia.events.calendar.EventOptOutStore;
 import org.metamechanists.odysseia.events.calendar.EventTelemetryLogger;
 import org.metamechanists.odysseia.events.model.ActiveEvent;
 import org.metamechanists.odysseia.events.model.EventType;
+import org.metamechanists.odysseia.modalities.Modality;
 import org.metamechanists.odysseia.utils.WebhookSender;
 
 import java.util.*;
@@ -53,6 +55,8 @@ public class RushEvent implements ActiveEvent {
 
     private final Map<UUID, Long> scores = new ConcurrentHashMap<>();
     private final Map<UUID, String> playerNames = new ConcurrentHashMap<>();
+    /** Mode each player entered with: only its points count and its wallet gets the prize. */
+    private final Map<UUID, Modality> entryModes = new ConcurrentHashMap<>();
     private final Set<String> placedBlockKeys = ConcurrentHashMap.newKeySet();
     private BossBar bossBar;
     private final String discordWebhookUrl;
@@ -128,6 +132,11 @@ public class RushEvent implements ActiveEvent {
     public void addScore(Player player, long points) {
         if (!active || points <= 0) return;
         UUID uuid = player.getUniqueId();
+        if (plugin instanceof Odysseia odysseia && odysseia.getModalityService() != null) {
+            Modality mode = odysseia.getModalityService().resolve(player);
+            Modality entry = entryModes.putIfAbsent(uuid, mode);
+            if (entry != null && !entry.id().equals(mode.id())) return;
+        }
         scores.merge(uuid, points, Long::sum);
         playerNames.put(uuid, player.getName());
     }
@@ -219,7 +228,9 @@ public class RushEvent implements ActiveEvent {
                 Player p = Bukkit.getPlayer(entry.getKey());
                 if (moneyReward > 0 && economy != null && p != null && p.isOnline()
                         && !p.getWorld().getName().toLowerCase(Locale.ROOT).contains("lab")) {
-                    economy.depositPlayer(p, moneyReward);
+                    Modality mode = entryModes.get(p.getUniqueId());
+                    if (mode == null || mode.worlds().isEmpty()) economy.depositPlayer(p, moneyReward);
+                    else economy.depositPlayer(p, mode.worlds().get(0), moneyReward);
                     if (optOutStore == null || !optOutStore.isOptedOut(p.getUniqueId())) {
                         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.9f, 1.0f);
                     }

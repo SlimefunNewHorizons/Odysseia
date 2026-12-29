@@ -31,7 +31,7 @@ public class RushListener implements Listener {
         World w = player.getWorld();
         if (w == null) return false;
         String name = w.getName().toLowerCase(Locale.ROOT);
-        return !name.contains("lab") && !name.equals("lobby");
+        return !name.contains("lab") && !name.equals("lobby") && !name.equals("spawnwarps");
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
