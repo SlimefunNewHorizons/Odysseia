@@ -20,7 +20,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.metamechanists.odysseia.Odysseia;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 /**
  * Servicio de auditoría, detección de cambios (delta) en inicio y despacho de changelog a Discord.
@@ -66,14 +68,18 @@ public final class ServerChangelogService {
 
     public void runAudit() {
         FileConfiguration config = plugin.getConfig();
-        String webhookUrl = config.getString("discord.webhook-changelog-url", "");
+        String channelId = config.getString("discord.channel-changelog-id", "");
 
-        if (webhookUrl == null || webhookUrl.isBlank() || webhookUrl.startsWith("REPLACE_ME")) {
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
+            if (channelId != null && !channelId.isBlank()) {
+                DiscordChannelSender.warnOnce(plugin, "changelog-invalid-channel",
+                        "[Changelog] ID de canal inválido en discord.channel-changelog-id.");
+            }
             return;
         }
 
         try {
-            ManifestResult manifestResult = publishVerifiedManifest(webhookUrl);
+            ManifestResult manifestResult = publishVerifiedManifest(channelId);
             if (manifestResult == ManifestResult.PUBLISHED || manifestResult == ManifestResult.DUPLICATE) {
                 return;
             }
@@ -147,14 +153,14 @@ public final class ServerChangelogService {
             }
 
             // Sin manifiesto VERIFIED, esto es sólo una observación de binarios tras el boot.
-            sendDeltaEmbed(webhookUrl, added, updated, removed);
+            sendDeltaEmbed(channelId, added, updated, removed);
 
         } catch (Exception e) {
             plugin.getLogger().log(Level.WARNING, "[Changelog] Error durante la auditoría de inicio: " + e.getMessage(), e);
         }
     }
 
-    private ManifestResult publishVerifiedManifest(String webhookUrl) {
+    private ManifestResult publishVerifiedManifest(String channelId) {
         String manifestName = safeDataFileName(
                 plugin.getConfig().getString("discord.changelog-manifest-file", "release-manifest.json"));
         String secretName = safeDataFileName(
@@ -196,7 +202,7 @@ public final class ServerChangelogService {
                 return ManifestResult.DUPLICATE;
             }
 
-            sendVerifiedManifestEmbed(webhookUrl, manifest, deliveredFile);
+            sendVerifiedManifestEmbed(channelId, manifest, deliveredFile);
             plugin.getLogger().info("[Changelog] Manifiesto VERIFIED encolado: " + manifest.releaseId);
             return ManifestResult.PUBLISHED;
         } catch (Exception e) {
@@ -205,34 +211,25 @@ public final class ServerChangelogService {
         }
     }
 
-    private void sendVerifiedManifestEmbed(String webhookUrl, ReleaseManifest manifest, File deliveredFile) {
+    private void sendVerifiedManifestEmbed(String channelId, ReleaseManifest manifest, File deliveredFile) {
         List<String> details = manifest.technicalDetails.stream()
                 .map(ReleaseManifest::technicalLine)
                 .toList();
         List<String> technicalFields = technicalDetailFields(details);
-        StringBuilder fieldsJson = new StringBuilder();
+        DiscordEmbed.Builder builder = DiscordEmbed.builder()
+                .title("✅ Lote verificado · " + manifest.releaseId)
+                .description(manifest.playerSummary)
+                .color(3066993);
         for (int i = 0; i < technicalFields.size(); i++) {
-            if (i > 0) fieldsJson.append(',');
             String name = i == 0 ? "Detalle técnico" : "Detalle técnico (continuación)";
-            fieldsJson.append("{\"name\":\"")
-                    .append(name)
-                    .append("\",\"value\":\"")
-                    .append(Odysseia.escapeJson(technicalFields.get(i)))
-                    .append("\",\"inline\":false}");
+            builder.addField(name, technicalFields.get(i), false);
         }
-        String jsonPayload = "{\"username\":\"DrakesCraft · Sistema de Parches\","
-                + "\"allowed_mentions\":{\"parse\":[]},"
-                + "\"embeds\":[{"
-                + "\"title\":\"✅ Lote verificado · " + Odysseia.escapeJson(manifest.releaseId) + "\","
-                + "\"description\":\"" + Odysseia.escapeJson(manifest.playerSummary) + "\","
-                + "\"color\":3066993,"
-                + "\"fields\":["
-                + fieldsJson + ","
-                + "{\"name\":\"Salud postarranque\",\"value\":\"`"
-                + Odysseia.escapeJson(manifest.health.status()) + "` · "
-                + Odysseia.escapeJson(manifest.health.summary()) + "\",\"inline\":false}"
-                + "]}]}";
-        WebhookSender.sendAsyncTracked(plugin, webhookUrl, jsonPayload).thenAccept(delivered -> {
+        builder.addField(
+                "Salud postarranque",
+                "`" + manifest.health.status() + "` · " + manifest.health.summary(),
+                false);
+        DiscordChannelSender.sendAsyncTracked(plugin, channelId, DiscordMessage.embed(builder.build()))
+                .thenAccept(delivered -> {
             if (!delivered) {
                 plugin.getLogger().warning("[Changelog] Manifiesto no entregado; se conserva para reintento: "
                         + manifest.releaseId);
@@ -331,49 +328,29 @@ public final class ServerChangelogService {
         }
     }
 
-    private void sendDeltaEmbed(String webhookUrl, List<String> added, List<String> updated, List<String> removed) {
+    private void sendDeltaEmbed(String channelId, List<String> added, List<String> updated, List<String> removed) {
         SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm 'UTC'");
         sdf.setTimeZone(TimeZone.getTimeZone("America/Santiago"));
         String dateStr = sdf.format(new Date());
 
-        StringBuilder fields = new StringBuilder();
+        DiscordEmbed.Builder builder = DiscordEmbed.builder()
+                .title("🚀 Actualización del Servidor · Registro de Cambios")
+                .description("Sincronización de módulos y binarios aplicada durante la secuencia de inicio.")
+                .color(9127158) // Morado oficial (#8B5CF6 = 9127158)
+                .footer("DrakesCraft Network · Observado el " + dateStr)
+                .thumbnail("https://web.drakescraft.cl/assets/logo-drakescraft.png");
 
         if (!updated.isEmpty()) {
-            fields.append("{\"name\":\"🔄 Plugins y Módulos Actualizados\",\"value\":\"")
-                  .append(Odysseia.escapeJson(String.join("\\n", updated)))
-                  .append("\",\"inline\":false},");
+            builder.addField("🔄 Plugins y Módulos Actualizados", String.join("\n", updated), false);
         }
-
         if (!added.isEmpty()) {
-            fields.append("{\"name\":\"✨ Nuevos Plugins / Sistemas\",\"value\":\"")
-                  .append(Odysseia.escapeJson(String.join("\\n", added)))
-                  .append("\",\"inline\":false},");
+            builder.addField("✨ Nuevos Plugins / Sistemas", String.join("\n", added), false);
         }
-
         if (!removed.isEmpty()) {
-            fields.append("{\"name\":\"🗑️ Plugins Retirados\",\"value\":\"")
-                  .append(Odysseia.escapeJson(String.join("\\n", removed)))
-                  .append("\",\"inline\":false},");
+            builder.addField("🗑️ Plugins Retirados", String.join("\n", removed), false);
         }
 
-        // Quitar la última coma si existe
-        String fieldsJson = fields.toString();
-        if (fieldsJson.endsWith(",")) {
-            fieldsJson = fieldsJson.substring(0, fieldsJson.length() - 1);
-        }
-
-        String jsonPayload = "{\"username\":\"DrakesCraft · Sistema de Parches\","
-                + "\"avatar_url\":\"https://web.drakescraft.cl/assets/logo-drakescraft.png\","
-                + "\"embeds\":[{"
-                + "\"title\":\"🚀 Actualización del Servidor · Registro de Cambios\","
-                + "\"description\":\"Sincronización de módulos y binarios aplicada durante la secuencia de inicio.\","
-                + "\"color\":9127158," // Morado oficial (#8B5CF6 = 9127158)
-                + "\"fields\":[" + fieldsJson + "],"
-                + "\"footer\":{\"text\":\"DrakesCraft Network · Observado el " + Odysseia.escapeJson(dateStr) + "\"},"
-                + "\"thumbnail\":{\"url\":\"https://web.drakescraft.cl/assets/logo-drakescraft.png\"}"
-                + "}]}";
-
-        WebhookSender.sendAsync(plugin, webhookUrl, jsonPayload);
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(builder.build()));
         plugin.getLogger().info("[Changelog] Observación de delta binario encolada para Discord.");
     }
 
@@ -382,9 +359,13 @@ public final class ServerChangelogService {
      */
     public void postManualChangelog(String title, String details, String author) {
         FileConfiguration config = plugin.getConfig();
-        String webhookUrl = config.getString("discord.webhook-changelog-url", "");
+        String channelId = config.getString("discord.channel-changelog-id", "");
 
-        if (webhookUrl == null || webhookUrl.isBlank() || webhookUrl.startsWith("REPLACE_ME")) {
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
+            if (channelId != null && !channelId.isBlank()) {
+                DiscordChannelSender.warnOnce(plugin, "changelog-invalid-channel",
+                        "[Changelog] ID de canal inválido en discord.channel-changelog-id.");
+            }
             return;
         }
 
@@ -392,20 +373,16 @@ public final class ServerChangelogService {
         sdf.setTimeZone(TimeZone.getTimeZone("America/Santiago"));
         String dateStr = sdf.format(new Date());
 
-        String jsonPayload = "{\"username\":\"DrakesCraft · Registro Oficial\","
-                + "\"avatar_url\":\"https://web.drakescraft.cl/assets/logo-drakescraft.png\","
-                + "\"embeds\":[{"
-                + "\"title\":\"🚀 " + Odysseia.escapeJson(title) + "\","
-                + "\"description\":\"" + Odysseia.escapeJson(details) + "\","
-                + "\"color\":3066993," // Verde esmeralda (#2ecc71 = 3066993)
-                + "\"fields\":["
-                + "{\"name\":\"👤 Autor / Publicado por\",\"value\":\"`" + Odysseia.escapeJson(author) + "`\",\"inline\":true},"
-                + "{\"name\":\"📅 Fecha\",\"value\":\"`" + Odysseia.escapeJson(dateStr) + "`\",\"inline\":true}"
-                + "],"
-                + "\"footer\":{\"text\":\"DrakesCraft Network · play.drakescraft.cl\"},"
-                + "\"thumbnail\":{\"url\":\"https://web.drakescraft.cl/assets/logo-drakescraft.png\"}"
-                + "}]}";
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("🚀 " + title)
+                .description(details)
+                .color(3066993) // Verde esmeralda (#2ecc71 = 3066993)
+                .addField("👤 Autor / Publicado por", "`" + author + "`", true)
+                .addField("📅 Fecha", "`" + dateStr + "`", true)
+                .footer("DrakesCraft Network · play.drakescraft.cl")
+                .thumbnail("https://web.drakescraft.cl/assets/logo-drakescraft.png")
+                .build();
 
-        WebhookSender.sendAsync(plugin, webhookUrl, jsonPayload);
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
     }
 }

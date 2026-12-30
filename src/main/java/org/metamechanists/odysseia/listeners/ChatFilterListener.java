@@ -18,7 +18,9 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.jetbrains.annotations.NotNull;
 import org.metamechanists.odysseia.Odysseia;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.io.File;
 import java.io.IOException;
@@ -122,22 +124,23 @@ public final class ChatFilterListener implements Listener, CommandExecutor {
         }
         player.kick(Component.text("[DrakesCraft] Baneado permanentemente por discurso de odio.", NamedTextColor.RED));
 
-        // Enviar alerta a webhook de moderación
-        String webhookUrl = plugin.getConfig().getString("discord.webhook-moderation-url", "");
-        if (!webhookUrl.isBlank()) {
-            String jsonPayload = String.format(
-                    "{\"username\":\"Odysseia Centinela\",\"embeds\":[{"
-                            + "\"title\":\"🚨 BAN AUTOMÁTICO: Discurso de Odio\",\"description\":\"Se aplicó baneo permanente de cuenta e IP de forma inmediata.\","
-                            + "\"color\":15158332,\"fields\":["
-                            + "{\"name\":\"Jugador\",\"value\":\"`%s`\",\"inline\":true},"
-                            + "{\"name\":\"IP\",\"value\":\"`%s`\",\"inline\":true},"
-                            + "{\"name\":\"Término Bloqueado\",\"value\":\"`%s`\",\"inline\":true},"
-                            + "{\"name\":\"Acción\",\"value\":\"`BAN PERMANENTE + BAN-IP`\",\"inline\":false}],"
-                            + "\"footer\":{\"text\":\"Odysseia Centinela · DrakesCraft\"}}]}",
-                    Odysseia.escapeJson(name),
-                    Odysseia.escapeJson(ip != null ? ip : "Desconocida"),
-                    Odysseia.escapeJson(word));
-            WebhookSender.sendAsync(plugin, webhookUrl, jsonPayload);
+        // Enviar alerta al canal de moderación
+        String channelId = plugin.getConfig().getString("discord.channel-moderation-id", "");
+        if (DiscordChannelSender.isValidChannelId(channelId)) {
+            DiscordEmbed embed = DiscordEmbed.builder()
+                    .title("🚨 BAN AUTOMÁTICO: Discurso de Odio")
+                    .description("Se aplicó baneo permanente de cuenta e IP de forma inmediata.")
+                    .color(15158332)
+                    .addField("Jugador", "`" + name + "`", true)
+                    .addField("IP", "`" + (ip != null ? ip : "Desconocida") + "`", true)
+                    .addField("Término Bloqueado", "`" + word + "`", true)
+                    .addField("Acción", "`BAN PERMANENTE + BAN-IP`", false)
+                    .footer("Odysseia Centinela · DrakesCraft")
+                    .build();
+            DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
+        } else if (channelId != null && !channelId.isBlank()) {
+            DiscordChannelSender.warnOnce(plugin, "moderation-invalid-channel",
+                    "[Discord] ID de canal inválido en discord.channel-moderation-id.");
         }
     }
 

@@ -8,7 +8,9 @@ import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.io.File;
 import java.sql.SQLException;
@@ -186,37 +188,36 @@ public class EventPvPManager {
     }
 
     private void sendDiscordStartWebhook() {
-        if (webhookUrl == null || webhookUrl.isBlank()) return;
-        String json = """
-        {
-          "content": "<@&1539644230941806602>",
-          "embeds": [{
-            "title": "⚔️ ¡TORNEO PVP ACTIVADO EN DRAKES! ⚔️",
-            "description": "**¡El coliseo abre sus puertas para los más valientes!**\\n\\n• **Protección:** 🛡️ 100%% Cero Pérdidas (tu inventario se guarda y restaura automáticamente).\\n• **Kits Disponibles:** Gladiador, Tanque, Arquero, Berserker.\\n• **Premio:** Rangos temporales exclusivos (LuckPerms).\\n\\nÚnete usando `/evento pvp join <kit>` en `mc.drakescraft.net`!",
-            "color": 13380630,
-            "footer": { "text": "DrakesCraft Event Suite • PvP System" },
-            "timestamp": "%s"
-          }]
-        }
-        """.formatted(java.time.Instant.now().toString());
-        WebhookSender.sendAsync(plugin, webhookUrl, json);
+        if (!DiscordChannelSender.isValidChannelId(webhookUrl)) return;
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("⚔️ ¡TORNEO PVP ACTIVADO EN DRAKES! ⚔️")
+                .description("**¡El coliseo abre sus puertas para los más valientes!**\n\n"
+                        + "• **Protección:** 🛡️ 100% Cero Pérdidas (tu inventario se guarda y restaura automáticamente).\n"
+                        + "• **Kits Disponibles:** Gladiador, Tanque, Arquero, Berserker.\n"
+                        + "• **Premio:** Rangos temporales exclusivos (LuckPerms).\n\n"
+                        + "Únete usando `/evento pvp join <kit>` en `mc.drakescraft.net`!")
+                .color(13380630)
+                .footer("DrakesCraft Event Suite • PvP System")
+                .timestamp(java.time.Instant.now())
+                .build();
+        DiscordChannelSender.sendAsync(plugin, webhookUrl,
+                DiscordMessage.of("<@&1539644230941806602>", embed));
     }
 
     private void sendDiscordWinnerWebhook(String winnerName, String rank, int days) {
-        if (webhookUrl == null || webhookUrl.isBlank()) return;
-        String json = """
-        {
-          "content": "<@&1539644230941806602>",
-          "embeds": [{
-            "title": "👑 ¡TENEMOS UN NUEVO CAMPEÓN PVP! 👑",
-            "description": "**¡El combate en la arena ha concluido!**\\n\\n• **Ganador:** **%s**\\n• **Rango Ganado:** **%s** (durante %d días)\\n\\n¡Felicitaciones a nuestro guerrero por su victoria en el torneo!",
-            "color": 16766720,
-            "footer": { "text": "DrakesCraft Event Suite • PvP System" },
-            "timestamp": "%s"
-          }]
-        }
-        """.formatted(winnerName, rank.toUpperCase(Locale.ROOT), days, java.time.Instant.now().toString());
-        WebhookSender.sendAsync(plugin, webhookUrl, json);
+        if (!DiscordChannelSender.isValidChannelId(webhookUrl)) return;
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("👑 ¡TENEMOS UN NUEVO CAMPEÓN PVP! 👑")
+                .description("**¡El combate en la arena ha concluido!**\n\n"
+                        + "• **Ganador:** **" + winnerName + "**\n"
+                        + "• **Rango Ganado:** **" + rank.toUpperCase(Locale.ROOT) + "** (durante " + days + " días)\n\n"
+                        + "¡Felicitaciones a nuestro guerrero por su victoria en el torneo!")
+                .color(16766720)
+                .footer("DrakesCraft Event Suite • PvP System")
+                .timestamp(java.time.Instant.now())
+                .build();
+        DiscordChannelSender.sendAsync(plugin, webhookUrl,
+                DiscordMessage.of("<@&1539644230941806602>", embed));
     }
 
     public boolean isParticipant(UUID uuid) {

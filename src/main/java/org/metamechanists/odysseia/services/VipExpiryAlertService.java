@@ -3,7 +3,9 @@ package org.metamechanists.odysseia.services;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.metamechanists.odysseia.Odysseia;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.io.File;
 import java.time.Instant;
@@ -49,9 +51,10 @@ public final class VipExpiryAlertService {
 
     public boolean sendVipExpiryReport() {
         List<VipEntry> entries = scanVipExpiries();
-        String webhookUrl = plugin.getConfig().getString("discord.webhook-url", "");
-        if (webhookUrl == null || webhookUrl.isBlank() || webhookUrl.contains("REPLACE_ME")) {
-            plugin.getLogger().warning("[VipAlerts] Webhook de Discord no configurado en config.yml (discord.webhook-url).");
+        String channelId = plugin.getConfig().getString("discord.channel-general-id", "");
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
+            DiscordChannelSender.warnOnce(plugin, "vipalerts-invalid-channel",
+                    "[VipAlerts] Canal de Discord no configurado o inválido en config.yml (discord.channel-general-id).");
             return false;
         }
 
@@ -59,32 +62,29 @@ public final class VipExpiryAlertService {
         if (entries.isEmpty()) {
             content.append("No hay rangos VIP temporales activos en este momento.");
         } else {
-            content.append("Se han detectado **").append(entries.size()).append("** rangos VIP temporales activos:\\n\\n");
+            content.append("Se han detectado **").append(entries.size()).append("** rangos VIP temporales activos:\n\n");
             for (VipEntry entry : entries) {
                 String capitalizedGroup = entry.group().substring(0, 1).toUpperCase(Locale.ROOT) + entry.group().substring(1);
                 boolean warning = entry.daysLeft() <= plugin.getConfig().getInt("vipalerts.warning-threshold-days", 3);
                 String prefix = warning ? "⚠️" : "💎";
                 String warningTag = warning ? " **[PRÓXIMO A VENCER]**" : "";
 
-                content.append(prefix).append(" **").append(Odysseia.escapeJson(entry.playerName())).append("**")
+                content.append(prefix).append(" **").append(entry.playerName()).append("**")
                        .append(": VIP ").append(capitalizedGroup)
                        .append(" — **").append(entry.daysLeft()).append(" días** restantes")
                        .append(" (Vence: ").append(DATE_FORMATTER.format(Instant.ofEpochSecond(entry.expirySeconds()))).append(")")
-                       .append(warningTag).append("\\n");
+                       .append(warningTag).append("\n");
             }
         }
 
-        String jsonPayload = String.format(
-            "{\"username\":\"Odysseia VIP Alerts\",\"embeds\":[{" +
-            "\"title\":\"👑 Reporte Diario de Vencimiento de Rangos VIP\"," +
-            "\"description\":\"%s\"," +
-            "\"color\":16766720," + // Gold
-            "\"footer\":{\"text\":\"DrakesCraft · Sistema de Control Odysseia\"}" +
-            "}]}",
-            content.toString()
-        );
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("👑 Reporte Diario de Vencimiento de Rangos VIP")
+                .description(content.toString())
+                .color(16766720) // Gold
+                .footer("DrakesCraft · Sistema de Control Odysseia")
+                .build();
 
-        WebhookSender.sendAsync(plugin, webhookUrl, jsonPayload);
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
         plugin.getLogger().info("[VipAlerts] Reporte de caducidad VIP enviado a Discord (" + entries.size() + " VIPs procesados).");
         return true;
     }

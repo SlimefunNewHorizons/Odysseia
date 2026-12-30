@@ -15,7 +15,9 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -67,26 +69,26 @@ public class EventBossManager implements Listener {
     }
 
     private void sendDiscordSpawnWebhook(String bossType, Location loc) {
-        if (webhookUrl == null || webhookUrl.isBlank()) return;
-        String json = """
-        {
-          "content": "<@&1539644230941806602>",
-          "embeds": [{
-            "title": "☠️ ¡JEFE MUNDIAL HA APARECIDO EN DRAKES! ☠️",
-            "description": "**Un temible jefe ha emergido y amenaza el reino.**\\n\\n• **Jefe:** `%s`\\n• **Mundo:** `%s`\\n• **Coordenadas aprox:** `X: %d, Z: %d`\\n• **Sistema de Botín:** ⚔️ Recompensas proporcionales al daño (sin robo por último golpe).\\n\\n¡Reúne a tu clan y viaja a combatirlo ahora en `mc.drakescraft.net`!",
-            "color": 11141120,
-            "footer": { "text": "DrakesCraft Event Suite • DrakesBosses Integration" },
-            "timestamp": "%s"
-          }]
-        }
-        """.formatted(
-                bossType.toUpperCase(Locale.ROOT),
-                loc.getWorld().getName(),
-                loc.getBlockX(),
-                loc.getBlockZ(),
-                java.time.Instant.now().toString()
-        );
-        WebhookSender.sendAsync(plugin, webhookUrl, json);
+        if (!DiscordChannelSender.isValidChannelId(webhookUrl)) return;
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("☠️ ¡JEFE MUNDIAL HA APARECIDO EN DRAKES! ☠️")
+                .description(String.format(Locale.ROOT,
+                        "**Un temible jefe ha emergido y amenaza el reino.**\n\n"
+                                + "• **Jefe:** `%s`\n"
+                                + "• **Mundo:** `%s`\n"
+                                + "• **Coordenadas aprox:** `X: %d, Z: %d`\n"
+                                + "• **Sistema de Botín:** ⚔️ Recompensas proporcionales al daño (sin robo por último golpe).\n\n"
+                                + "¡Reúne a tu clan y viaja a combatirlo ahora en `mc.drakescraft.net`!",
+                        bossType.toUpperCase(Locale.ROOT),
+                        loc.getWorld().getName(),
+                        loc.getBlockX(),
+                        loc.getBlockZ()))
+                .color(11141120)
+                .footer("DrakesCraft Event Suite • DrakesBosses Integration")
+                .timestamp(java.time.Instant.now())
+                .build();
+        DiscordChannelSender.sendAsync(plugin, webhookUrl,
+                DiscordMessage.of("<@&1539644230941806602>", embed));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -187,7 +189,7 @@ public class EventBossManager implements Listener {
     }
 
     private void sendDiscordDefeatWebhook(String bossName, List<Map.Entry<UUID, Double>> ranking, double totalDmg) {
-        if (webhookUrl == null || webhookUrl.isBlank()) return;
+        if (!DiscordChannelSender.isValidChannelId(webhookUrl)) return;
 
         StringBuilder topText = new StringBuilder();
         int rank = 1;
@@ -196,28 +198,22 @@ public class EventBossManager implements Listener {
             String medal = rank == 1 ? "🥇" : (rank == 2 ? "🥈" : (rank == 3 ? "🥉" : "⚔️"));
             String name = Bukkit.getOfflinePlayer(entry.getKey()).getName();
             double pct = (entry.getValue() / totalDmg) * 100.0;
-            topText.append(String.format(Locale.ROOT, "%s #%d **%s** — %.1f%% de daño\\n",
+            topText.append(String.format(Locale.ROOT, "%s #%d **%s** — %.1f%% de daño\n",
                     medal, rank, name != null ? name : "Desconocido", pct));
             rank++;
         }
 
-        String json = """
-        {
-          "content": "<@&1539644230941806602>",
-          "embeds": [{
-            "title": "🏆 ¡JEFE DERROTADO! 🏆",
-            "description": "**El jefe %s ha sido vencido.**\\n\\n**Top Contribuyentes:**\\n%s\\n¡Recompensas entregadas a todos los participantes proporcionalmente a su esfuerzo!",
-            "color": 3066993,
-            "footer": { "text": "DrakesCraft Event Suite • DrakesBosses Integration" },
-            "timestamp": "%s"
-          }]
-        }
-        """.formatted(
-                bossName,
-                topText.toString(),
-                java.time.Instant.now().toString()
-        );
-        WebhookSender.sendAsync(plugin, webhookUrl, json);
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("🏆 ¡JEFE DERROTADO! 🏆")
+                .description("**El jefe " + bossName + " ha sido vencido.**\n\n"
+                        + "**Top Contribuyentes:**\n" + topText
+                        + "\n¡Recompensas entregadas a todos los participantes proporcionalmente a su esfuerzo!")
+                .color(3066993)
+                .footer("DrakesCraft Event Suite • DrakesBosses Integration")
+                .timestamp(java.time.Instant.now())
+                .build();
+        DiscordChannelSender.sendAsync(plugin, webhookUrl,
+                DiscordMessage.of("<@&1539644230941806602>", embed));
     }
 
     private Economy getEconomy() {

@@ -38,7 +38,7 @@ public final class ReloadCommand implements CommandExecutor, TabCompleter {
             if (ok) {
                 sender.sendMessage(color("&a[Odysseia] Reporte de caducidad VIP enviado exitosamente a Discord."));
             } else {
-                sender.sendMessage(color("&c[Odysseia] No se pudo enviar el reporte. Verifica discord.webhook-url en config.yml."));
+                sender.sendMessage(color("&c[Odysseia] No se pudo enviar el reporte. Verifica discord.channel-general-id en config.yml."));
             }
             return true;
         }

@@ -11,7 +11,9 @@ import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.metamechanists.odysseia.Odysseia;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -43,18 +45,14 @@ public final class PresenceEventListener implements Listener {
         }
 
         String serverLabel = getServerLabel();
-        String jsonPayload = String.format(
-            "{\"username\":\"Odysseia Presencia\",\"embeds\":[{" +
-            "\"title\":\"Entrada\"," +
-            "\"description\":\"**%s** entró al servidor.\"," +
-            "\"color\":3447003," + // Green
-            "\"footer\":{\"text\":\"%s\"}" +
-            "}]}",
-            Odysseia.escapeJson(p.getName()),
-            Odysseia.escapeJson(serverLabel)
-        );
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("Entrada")
+                .description("**" + p.getName() + "** entró al servidor.")
+                .color(3447003)
+                .footer(serverLabel)
+                .build();
 
-        sendWebhook(jsonPayload);
+        sendEmbed(embed);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -74,18 +72,14 @@ public final class PresenceEventListener implements Listener {
         }
 
         String serverLabel = getServerLabel();
-        String jsonPayload = String.format(
-            "{\"username\":\"Odysseia Presencia\",\"embeds\":[{" +
-            "\"title\":\"Salida\"," +
-            "\"description\":\"**%s** salió del servidor.\"," +
-            "\"color\":9807270," + // Grey/Red
-            "\"footer\":{\"text\":\"%s\"}" +
-            "}]}",
-            Odysseia.escapeJson(p.getName()),
-            Odysseia.escapeJson(serverLabel)
-        );
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("Salida")
+                .description("**" + p.getName() + "** salió del servidor.")
+                .color(9807270)
+                .footer(serverLabel)
+                .build();
 
-        sendWebhook(jsonPayload);
+        sendEmbed(embed);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -112,18 +106,14 @@ public final class PresenceEventListener implements Listener {
         }
 
         String serverLabel = getServerLabel();
-        String jsonPayload = String.format(
-            "{\"username\":\"Odysseia Presencia\",\"embeds\":[{" +
-            "\"title\":\"Muerte\"," +
-            "\"description\":\"%s\"," +
-            "\"color\":15158332," + // Dark Red
-            "\"footer\":{\"text\":\"%s\"}" +
-            "}]}",
-            Odysseia.escapeJson(msg),
-            Odysseia.escapeJson(serverLabel)
-        );
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("Muerte")
+                .description(msg)
+                .color(15158332)
+                .footer(serverLabel)
+                .build();
 
-        sendWebhook(jsonPayload);
+        sendEmbed(embed);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -150,25 +140,23 @@ public final class PresenceEventListener implements Listener {
         String advancementTitle = PlainTextComponentSerializer.plainText().serialize(event.getAdvancement().getDisplay().title());
         String serverLabel = getServerLabel();
 
-        String jsonPayload = String.format(
-            "{\"username\":\"Odysseia Presencia\",\"embeds\":[{" +
-            "\"title\":\"Logro Completado\"," +
-            "\"description\":\"**%s** ha completado el logro **%s**.\"," +
-            "\"color\":10181046," + // Purple
-            "\"footer\":{\"text\":\"%s\"}" +
-            "}]}",
-            Odysseia.escapeJson(p.getName()),
-            Odysseia.escapeJson(advancementTitle),
-            Odysseia.escapeJson(serverLabel)
-        );
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("Logro Completado")
+                .description("**" + p.getName() + "** ha completado el logro **" + advancementTitle + "**.")
+                .color(10181046)
+                .footer(serverLabel)
+                .build();
 
-        sendWebhook(jsonPayload);
+        sendEmbed(embed);
     }
 
-    private void sendWebhook(String jsonPayload) {
-        String url = plugin.getConfig().getString("discord.webhook-url", "");
-        if (url != null && !url.isBlank() && !url.equals("REPLACE_ME")) {
-            WebhookSender.sendAsync(plugin, url, jsonPayload);
+    private void sendEmbed(DiscordEmbed embed) {
+        String channelId = plugin.getConfig().getString("discord.channel-general-id", "");
+        if (DiscordChannelSender.isValidChannelId(channelId)) {
+            DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
+        } else if (channelId != null && !channelId.isBlank()) {
+            DiscordChannelSender.warnOnce(plugin, "general-invalid-channel",
+                    "[Discord] ID de canal inválido en discord.channel-general-id.");
         }
     }
 
