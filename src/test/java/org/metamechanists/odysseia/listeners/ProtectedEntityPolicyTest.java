@@ -1,6 +1,7 @@
 package org.metamechanists.odysseia.listeners;
 
 import java.util.List;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,6 +50,15 @@ class ProtectedEntityPolicyTest {
                 ProtectedEntityPolicy.evaluate(true, false, true, true, false));
         assertEquals(ProtectedEntityPolicy.Action.NO_OP,
                 ProtectedEntityPolicy.evaluate(true, false, true, false, true));
+    }
+
+    @Test
+    void onlyWorldSpawnsCountAsWild() {
+        assertTrue(ProtectedEntityPolicy.isWildSpawn(SpawnReason.NATURAL));
+        assertTrue(ProtectedEntityPolicy.isWildSpawn(SpawnReason.CHUNK_GEN));
+        for (SpawnReason reason : List.of(SpawnReason.BREEDING, SpawnReason.BUCKET, SpawnReason.SPAWNER_EGG)) {
+            assertFalse(ProtectedEntityPolicy.isWildSpawn(reason), "Expected kept: " + reason);
+        }
     }
 
     @Test

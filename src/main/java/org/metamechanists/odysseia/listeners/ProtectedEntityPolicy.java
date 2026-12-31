@@ -2,6 +2,7 @@ package org.metamechanists.odysseia.listeners;
 
 import java.util.Locale;
 import java.util.Set;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 
 /**
  * Politica pura de persistencia de aldeanos y mascotas dentro de regiones protegidas
@@ -54,6 +55,10 @@ public final class ProtectedEntityPolicy {
             return false;
         }
         return PROTECTED_TYPE_NAMES.contains(entityTypeName.trim().toUpperCase(Locale.ROOT));
+    }
+
+    public static boolean isWildSpawn(SpawnReason reason) {
+        return reason == SpawnReason.NATURAL || reason == SpawnReason.CHUNK_GEN;
     }
 
     public static Action evaluate(
