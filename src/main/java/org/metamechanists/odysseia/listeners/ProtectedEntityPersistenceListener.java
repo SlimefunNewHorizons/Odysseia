@@ -9,6 +9,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -139,7 +140,11 @@ public final class ProtectedEntityPersistenceListener implements Listener {
             return;
         }
 
-        boolean inProtectedRegion = isInProtectedRegion(living.getLocation());
+        // Un ajolote salvaje persistente no cuenta para el limite de aparicion: el juego crearia mas sin parar.
+        // Los de cubo o criados ya son persistentes en vanilla.
+        boolean wildAxolotl = living instanceof Axolotl
+                && ProtectedEntityPolicy.isWildSpawn(living.getEntitySpawnReason());
+        boolean inProtectedRegion = !wildAxolotl && isInProtectedRegion(living.getLocation());
         PersistentDataContainer pdc = living.getPersistentDataContainer();
         boolean managed = pdc.has(managedKey, PersistentDataType.BYTE);
         boolean hasCustomName = living.customName() != null;
