@@ -51,7 +51,9 @@ import org.metamechanists.odysseia.boss.instances.EgyptianBoss;
 import org.metamechanists.odysseia.boss.instances.JaxDisplayBoss;
 import org.metamechanists.odysseia.boss.skills.PolymorphSkill;
 import org.metamechanists.odysseia.boss.combat.BossCombatDirector;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 import org.metamechanists.odysseia.integrations.DiosesDrakesBossBridge;
 
 import java.util.Map;
@@ -572,8 +574,8 @@ public class BossManager implements Listener {
     }
 
     private void sendDiscordWebhook(OdysseyBoss boss, boolean isSpawn, Player killer) {
-        String url = plugin.getConfig().getString("discord.webhook-url", "");
-        if (url == null || url.isBlank() || url.equals("REPLACE_ME") || !WebhookSender.isAllowedHttpsUrl(url)) {
+        String channelId = plugin.getConfig().getString("discord.channel-general-id", "");
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
             return;
         }
 
@@ -586,10 +588,13 @@ public class BossManager implements Listener {
                 : "El jefe **" + ChatColor.stripColor(boss.getDisplayName()) + "** fue derrotado por **" + killer.getName() + "**.";
         int color = isSpawn ? 16753920 : 3066993; // Orange for spawn, Green for death
 
-        String json = "{\"username\":\"Odysseia Mitología\",\"embeds\":[{\"title\":\"" + title + "\",\"description\":\""
-                + Odysseia.escapeJson(desc) + "\",\"color\":" + color + "}]}";
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title(title)
+                .description(desc)
+                .color(color)
+                .build();
 
-        WebhookSender.sendAsync(plugin, url, json);
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
     }
 
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST, ignoreCancelled = true)

@@ -14,6 +14,8 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 import org.metamechanists.odysseia.Odysseia;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -262,15 +264,15 @@ public final class StoreManager {
             }
         }
 
-        // 3. Webhook de Discord (opcional)
+        // 3. Canal de Discord via DiscordSRV (opcional)
         //
         // A partir de aqui nada puede devolver false: el jugador y quienes estaban conectados ya
         // vieron el anuncio, asi que la accion esta cumplida. Que Discord no este configurado es un
         // problema del dueño del servidor, no motivo para reintentar la entrega en bucle.
-        String webhookUrl = config.getString("purchase-engine.announcements.webhook-url", "");
+        String channelId = config.getString("purchase-engine.announcements.discord-channel-id", "");
         String discordAnnounce = config.getString("purchase-engine.announcements.discord-announcement", "");
 
-        String motivo = motivoDiscordNoDisponible(webhookUrl, discordAnnounce);
+        String motivo = motivoDiscordNoDisponible(channelId, discordAnnounce);
         if (motivo != null) {
             warnDiscordOnce(plugin, motivo);
             return true;
@@ -286,26 +288,23 @@ public final class StoreManager {
                 .replace("{nick}", serverNick)
                 .replace("{product}", productName);
 
-        String playerValue = "`" + Odysseia.escapeJson(nick) + "`";
+        String playerValue = "`" + nick + "`";
         if (serverNick != null && !serverNick.isBlank() && !serverNick.equalsIgnoreCase(nick)) {
-            playerValue += " *(" + Odysseia.escapeJson(serverNick) + ")*";
+            playerValue += " *(" + serverNick + ")*";
         }
 
-        String jsonPayload = "{\"username\":\"DrakesCraft · Tienda\","
-                + "\"avatar_url\":\"https://web.drakescraft.cl/assets/logo-drakescraft.png\","
-                + "\"embeds\":[{"
-                + "\"title\":\"⚡ ¡Compra Entregada en el Servidor! ⚡\","
-                + "\"description\":\"" + Odysseia.escapeJson(cleanText) + "\","
-                + "\"color\":15844367," // Color dorado (#f1c40f = 15844367)
-                + "\"thumbnail\":{\"url\":\"https://mc-heads.net/avatar/" + Odysseia.escapeJson(nick) + "/128\"},"
-                + "\"fields\":["
-                + "{\"name\":\"🎮 Jugador en Servidor\",\"value\":\"" + playerValue + "\",\"inline\":true},"
-                + "{\"name\":\"📦 Detalle de Compra\",\"value\":\"**" + Odysseia.escapeJson(productName) + "**\",\"inline\":true},"
-                + "{\"name\":\"🏪 Tienda Oficial\",\"value\":\"[tienda.drakescraft.cl](https://tienda.drakescraft.cl)\",\"inline\":false}"
-                + "],"
-                + "\"footer\":{\"text\":\"DrakesCraft Network · Temporada 2 · ¡Gracias por apoyar el servidor!\",\"icon_url\":\"https://web.drakescraft.cl/assets/logo-drakescraft.png\"}"
-                + "}]}";
-        WebhookSender.sendAsync(plugin, webhookUrl, jsonPayload);
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("⚡ ¡Compra Entregada en el Servidor! ⚡")
+                .description(cleanText)
+                .color(15844367) // Color dorado (#f1c40f = 15844367)
+                .thumbnail("https://mc-heads.net/avatar/" + nick + "/128")
+                .addField("🎮 Jugador en Servidor", playerValue, true)
+                .addField("📦 Detalle de Compra", "**" + productName + "**", true)
+                .addField("🏪 Tienda Oficial", "[tienda.drakescraft.cl](https://tienda.drakescraft.cl)", false)
+                .footer("DrakesCraft Network · Temporada 2 · ¡Gracias por apoyar el servidor!",
+                        "https://web.drakescraft.cl/assets/logo-drakescraft.png")
+                .build();
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
         plugin.getLogger().info("[Purchase] Anuncio encolado para " + nick + " (" + productName + ").");
         return true;
     }
@@ -348,12 +347,12 @@ public final class StoreManager {
      * Separado de {@link #announcePurchase} para poder comprobarlo sin levantar un servidor: es la
      * unica parte de la decision que no toca Bukkit.
      */
-    static String motivoDiscordNoDisponible(String webhookUrl, String texto) {
-        if (webhookUrl == null || webhookUrl.isBlank() || webhookUrl.startsWith("REPLACE_ME")) {
-            return "webhook-url sin configurar";
+    static String motivoDiscordNoDisponible(String channelId, String texto) {
+        if (channelId == null || channelId.isBlank() || channelId.startsWith("REPLACE_ME")) {
+            return "discord-channel-id sin configurar";
         }
-        if (!WebhookSender.isAllowedHttpsUrl(webhookUrl) || !WebhookSender.isDiscordWebhookUrl(webhookUrl)) {
-            return "webhook-url no es una URL de webhook de Discord por HTTPS";
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
+            return "discord-channel-id no es un ID de canal de Discord válido";
         }
         if (texto == null || texto.isBlank()) {
             return "falta discord-announcement";

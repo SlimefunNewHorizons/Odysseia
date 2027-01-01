@@ -11,9 +11,11 @@ economy-watchdog:
 
 discord:
   enabled: true
-  webhook-url: ''
-  webhook-changelog-url: __REDACTED_CHANGELOG_WEBHOOK__
-  webhook-moderation-url: __REDACTED_MODERATION_WEBHOOK__
+  # IDs de canal de Discord usados por el bot de DiscordSRV (vacios por defecto; las claves webhook-* viejas se ignoran)
+  channel-general-id: ''
+  channel-changelog-id: ''
+  channel-moderation-id: ''
+  channel-announcements-id: ''
   changelog-manifest-file: release-manifest.json
   changelog-manifest-secret-file: release-manifest.secret
 integrations:
@@ -453,7 +455,8 @@ boss-arena:
 purchase-engine:
   announcements:
     enabled: true
-    webhook-url: __REDACTED_PURCHASE_WEBHOOK__
+    # ID del canal de Discord para anuncios de compras via DiscordSRV (vacio por defecto; webhook-url se ignora)
+    discord-channel-id: ''
     chat-announcement: '&6&l⚡ &e¡Felicidades &b{player} &eha adquirido &a{product}
       &een la tienda! ¡Gracias por apoyar al servidor! &6&l⚡'
     discord-announcement: 🎉 **¡Felicidades {player} ha comprado {product} en el servidor!
@@ -4729,6 +4732,8 @@ welcome-menu:
   enabled: true
   delay-ticks: 40
 events:
+  # ID del canal de Discord para anuncios de eventos via DiscordSRV (vacio por defecto; si falta usa discord.channel-announcements-id)
+  discord-channel-id: ''
   # Runs every week. Changes apply without a restart (/odysseia reload).
   weekly:
     enabled: true

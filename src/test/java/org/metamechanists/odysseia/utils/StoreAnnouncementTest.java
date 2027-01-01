@@ -18,23 +18,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class StoreAnnouncementTest {
 
     private static final String TEXTO = "{player} compro {product}";
-    private static final String VALIDO = "https://discord.com/api/webhooks/123456789/abcdefghijklmnop";
+    private static final String VALIDO = "123456789012345678";
 
     @Test
     void elValorPorDefectoDeLaConfigCuentaComoNoConfigurado() {
-        assertNotNull(StoreManager.motivoDiscordNoDisponible("REPLACE_ME_PURCHASE_WEBHOOK", TEXTO));
+        assertNotNull(StoreManager.motivoDiscordNoDisponible("REPLACE_ME_PURCHASE_CHANNEL", TEXTO));
     }
 
     @Test
-    void unaUrlVaciaONulaNoEsUsable() {
+    void unCanalVacioONuloNoEsUsable() {
         assertNotNull(StoreManager.motivoDiscordNoDisponible(null, TEXTO));
         assertNotNull(StoreManager.motivoDiscordNoDisponible("   ", TEXTO));
     }
 
     @Test
-    void rechazaUrlsQueNoSonWebhooksDeDiscord() {
+    void rechazaValoresQueNoSonIdsDeCanalDeDiscord() {
         assertNotNull(StoreManager.motivoDiscordNoDisponible("https://example.com/webhook", TEXTO));
-        assertNotNull(StoreManager.motivoDiscordNoDisponible("http://discord.com/api/webhooks/1/x", TEXTO));
+        assertNotNull(StoreManager.motivoDiscordNoDisponible("https://discord.com/api/webhooks/1/x", TEXTO));
+        assertNotNull(StoreManager.motivoDiscordNoDisponible("canal-invalido", TEXTO));
     }
 
     @Test

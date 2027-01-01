@@ -8,12 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ModerationListenerTest {
 
     @Test
-    void acceptsOnlyConfiguredDiscordWebhookEndpoints() {
-        assertFalse(ModerationListener.isValidModerationWebhook(null));
-        assertFalse(ModerationListener.isValidModerationWebhook(""));
-        assertFalse(ModerationListener.isValidModerationWebhook("REPLACE_ME"));
-        assertFalse(ModerationListener.isValidModerationWebhook("http://discord.com/api/webhooks/1/x"));
-        assertTrue(ModerationListener.isValidModerationWebhook(
-                "https://discord.com/api/webhooks/123456789012345678/token"));
+    void acceptsOnlyConfiguredDiscordChannelIds() {
+        assertFalse(ModerationListener.isValidModerationChannel(null));
+        assertFalse(ModerationListener.isValidModerationChannel(""));
+        assertFalse(ModerationListener.isValidModerationChannel("REPLACE_ME"));
+        assertFalse(ModerationListener.isValidModerationChannel("https://discord.com/api/webhooks/1/x"));
+        assertTrue(ModerationListener.isValidModerationChannel("123456789012345678"));
     }
 }

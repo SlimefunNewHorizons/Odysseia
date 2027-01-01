@@ -2,7 +2,9 @@ package org.metamechanists.odysseia.services;
 
 import org.bukkit.Bukkit;
 import org.metamechanists.odysseia.Odysseia;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
@@ -172,19 +174,18 @@ public final class ThreadBudgetMonitor {
     }
 
     private void notifyDiscord(int count, String detalle) {
-        String webhookUrl = plugin.getConfig().getString("discord.webhook-url", "");
-        if (webhookUrl == null || webhookUrl.isBlank() || webhookUrl.contains("REPLACE_ME")) {
+        String channelId = plugin.getConfig().getString("discord.channel-general-id", "");
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
             return;
         }
-        String jsonPayload = String.format(
-                "{\"username\":\"Odysseia ThreadBudget\",\"embeds\":[{"
-                        + "\"title\":\"Presupuesto de hilos en zona critica\","
-                        + "\"description\":\"**%d** hilos vivos (techo estimado del contenedor %d).\\n\\n%s\","
-                        + "\"color\":15158332,"
-                        + "\"footer\":{\"text\":\"DrakesCraft · Sistema de Control Odysseia\"}"
-                        + "}]}",
-                count, containerPidCeiling(), Odysseia.escapeJson(detalle));
-        WebhookSender.sendAsync(plugin, webhookUrl, jsonPayload);
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("Presupuesto de hilos en zona critica")
+                .description("**" + count + "** hilos vivos (techo estimado del contenedor "
+                        + containerPidCeiling() + ").\n\n" + detalle)
+                .color(15158332)
+                .footer("DrakesCraft · Sistema de Control Odysseia")
+                .build();
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
     }
 
     private int warnThreshold() {

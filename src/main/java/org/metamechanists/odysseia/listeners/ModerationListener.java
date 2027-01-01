@@ -17,14 +17,16 @@ import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.player.PlayerLoginEvent;
 import org.bukkit.event.server.ServerCommandEvent;
 import org.metamechanists.odysseia.Odysseia;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 /** Reports actual moderation actions to the dedicated Discord channel. */
 public final class ModerationListener implements Listener {
 
     private final Odysseia plugin;
-    /** Avoid a noisy warning for every moderation event when the optional endpoint is absent. */
-    private final AtomicBoolean invalidWebhookWarningLogged = new AtomicBoolean();
+    /** Avoid a noisy warning for every moderation event when the optional channel is absent. */
+    private final AtomicBoolean invalidChannelWarningLogged = new AtomicBoolean();
 
     public ModerationListener(Odysseia plugin) {
         this.plugin = plugin;
@@ -53,8 +55,8 @@ public final class ModerationListener implements Listener {
         if (!plugin.getConfig().getBoolean("discord.enabled", true)) {
             return;
         }
-        String webhookUrl = moderationWebhook();
-        if (webhookUrl == null) {
+        String channelId = moderationChannelId();
+        if (channelId == null) {
             return;
         }
 
@@ -62,17 +64,16 @@ public final class ModerationListener implements Listener {
         String title = isBan ? "Sanción aplicada · Baneo" : "Sanción aplicada · Expulsión";
         int color = isBan ? 15105570 : 16750848;
         String action = isBan ? "BANEADO" : "EXPULSADO";
-        String jsonPayload = String.format(
-                "{\"username\":\"Odysseia Moderación\",\"embeds\":[{"
-                        + "\"title\":\"%s\",\"description\":\"Se registró una acción de moderación en DrakesCraft.\","
-                        + "\"color\":%d,\"fields\":["
-                        + "{\"name\":\"Jugador\",\"value\":\"`%s`\",\"inline\":true},"
-                        + "{\"name\":\"Acción\",\"value\":\"%s\",\"inline\":true},"
-                        + "{\"name\":\"Motivo\",\"value\":\"%s\",\"inline\":false}],"
-                        + "\"footer\":{\"text\":\"%s\"}}]}",
-                Odysseia.escapeJson(title), color, Odysseia.escapeJson(player.getName()), action,
-                Odysseia.escapeJsonCampo(reason), Odysseia.escapeJsonCampo(serverLabel));
-        WebhookSender.sendAsync(plugin, webhookUrl, jsonPayload);
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title(title)
+                .description("Se registró una acción de moderación en DrakesCraft.")
+                .color(color)
+                .addField("Jugador", "`" + player.getName() + "`", true)
+                .addField("Acción", action, true)
+                .addField("Motivo", Odysseia.recortar(reason, 1024), false)
+                .footer(Odysseia.recortar(serverLabel, 2048))
+                .build();
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
     }
 
     /**
@@ -124,23 +125,20 @@ public final class ModerationListener implements Listener {
     /** Manda la sancion al canal de moderacion, con quien la aplico. */
     private void reportarSancion(String autor, String objetivo, String accion, String motivo) {
         if (!plugin.getConfig().getBoolean("discord.enabled", true)) return;
-        String webhookUrl = moderationWebhook();
-        if (webhookUrl == null) return;
+        String channelId = moderationChannelId();
+        if (channelId == null) return;
 
-        String jsonPayload = String.format(
-                "{\"username\":\"Odysseia Moderación\",\"embeds\":[{"
-                        + "\"title\":\"Sanción aplicada · %s\","
-                        + "\"description\":\"Se registró una acción de moderación en DrakesCraft.\","
-                        + "\"color\":16750848,\"fields\":["
-                        + "{\"name\":\"Jugador\",\"value\":\"`%s`\",\"inline\":true},"
-                        + "{\"name\":\"Acción\",\"value\":\"%s\",\"inline\":true},"
-                        + "{\"name\":\"Aplicada por\",\"value\":\"`%s`\",\"inline\":true},"
-                        + "{\"name\":\"Motivo\",\"value\":\"%s\",\"inline\":false}],"
-                        + "\"footer\":{\"text\":\"%s\"}}]}",
-                Odysseia.escapeJson(accion), Odysseia.escapeJson(objetivo),
-                Odysseia.escapeJson(accion), Odysseia.escapeJson(autor),
-                Odysseia.escapeJsonCampo(motivo), Odysseia.escapeJsonCampo(serverLabel()));
-        WebhookSender.sendAsync(plugin, webhookUrl, jsonPayload);
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("Sanción aplicada · " + accion)
+                .description("Se registró una acción de moderación en DrakesCraft.")
+                .color(16750848)
+                .addField("Jugador", "`" + objetivo + "`", true)
+                .addField("Acción", accion, true)
+                .addField("Aplicada por", "`" + autor + "`", true)
+                .addField("Motivo", Odysseia.recortar(motivo, 1024), false)
+                .footer(Odysseia.recortar(serverLabel(), 2048))
+                .build();
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -150,22 +148,20 @@ public final class ModerationListener implements Listener {
             return;
         }
 
-        String webhookUrl = moderationWebhook();
-        if (webhookUrl == null) {
+        String channelId = moderationChannelId();
+        if (channelId == null) {
             return;
         }
 
-        String jsonPayload = String.format(
-                "{\"username\":\"Odysseia Moderación\",\"embeds\":[{"
-                        + "\"title\":\"Acceso bloqueado · Jugador baneado\","
-                        + "\"description\":\"Un jugador baneado intentó conectarse a DrakesCraft.\","
-                        + "\"color\":15158332,\"fields\":["
-                        + "{\"name\":\"Jugador\",\"value\":\"`%s`\",\"inline\":true},"
-                        + "{\"name\":\"Mensaje de bloqueo\",\"value\":\"%s\",\"inline\":false}],"
-                        + "\"footer\":{\"text\":\"%s\"}}]}",
-                Odysseia.escapeJson(event.getPlayer().getName()),
-                Odysseia.escapeJsonCampo(event.getKickMessage()), Odysseia.escapeJsonCampo(serverLabel()));
-        WebhookSender.sendAsync(plugin, webhookUrl, jsonPayload);
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("Acceso bloqueado · Jugador baneado")
+                .description("Un jugador baneado intentó conectarse a DrakesCraft.")
+                .color(15158332)
+                .addField("Jugador", "`" + event.getPlayer().getName() + "`", true)
+                .addField("Mensaje de bloqueo", Odysseia.recortar(event.getKickMessage(), 1024), false)
+                .footer(Odysseia.recortar(serverLabel(), 2048))
+                .build();
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
     }
 
     /**
@@ -203,21 +199,20 @@ public final class ModerationListener implements Listener {
         plugin.getLogger().info("[Moderation] " + org.bukkit.ChatColor.stripColor(mensaje));
     }
 
-    private String moderationWebhook() {
-        String url = plugin.getConfig().getString("discord.webhook-moderation-url", "");
-        if (!isValidModerationWebhook(url)) {
-            if (invalidWebhookWarningLogged.compareAndSet(false, true)) {
-                plugin.getLogger().warning("[Moderation] Webhook de moderación inválido o no configurado; "
-                        + "los avisos posteriores se omitirán hasta el próximo arranque.");
+    private String moderationChannelId() {
+        String channelId = plugin.getConfig().getString("discord.channel-moderation-id", "");
+        if (!isValidModerationChannel(channelId)) {
+            if (invalidChannelWarningLogged.compareAndSet(false, true)) {
+                plugin.getLogger().warning("[Moderation] Canal de moderación inválido o no configurado "
+                        + "(discord.channel-moderation-id); los avisos posteriores se omitirán hasta el próximo arranque.");
             }
             return null;
         }
-        return url;
+        return channelId.trim();
     }
 
-    static boolean isValidModerationWebhook(String url) {
-        return url != null && !url.isBlank() && !url.startsWith("REPLACE_ME")
-                && WebhookSender.isDiscordWebhookUrl(url) && WebhookSender.isAllowedHttpsUrl(url);
+    static boolean isValidModerationChannel(String channelId) {
+        return DiscordChannelSender.isValidChannelId(channelId);
     }
 
     private String serverLabel() {

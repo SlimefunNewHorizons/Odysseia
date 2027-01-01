@@ -13,7 +13,9 @@ import org.metamechanists.odysseia.events.calendar.EventOptOutStore;
 import org.metamechanists.odysseia.events.calendar.EventTelemetryLogger;
 import org.metamechanists.odysseia.events.model.ActiveEvent;
 import org.metamechanists.odysseia.events.model.EventType;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
@@ -141,26 +143,25 @@ public class ServerBoostManager {
         }
 
         private void sendDiscordWebhook() {
-            if (webhookUrl == null || webhookUrl.isBlank()) return;
-            String json = """
-            {
-              "content": "<@&1539644230941806602>",
-              "embeds": [{
-                "title": "⚡ BOOST GLOBAL ACTIVADO EN DRAKES ⚡",
-                "description": "**¡El servidor está bajo un potenciador global!**\\n\\n• **Categoría:** %s %s\\n• **Multiplicador:** **%.1fx**\\n• **Duración:** **%d minutos**\\n\\n¡Conéctate ahora a `mc.drakescraft.net` y aprovecha el bono!",
-                "color": 16766720,
-                "footer": { "text": "DrakesCraft Event Suite • Odysseia Core" },
-                "timestamp": "%s"
-              }]
-            }
-            """.formatted(
-                    category.getIcon(),
-                    category.getDisplayName(),
-                    multiplier,
-                    durationSeconds / 60,
-                    java.time.Instant.now().toString()
-            );
-            WebhookSender.sendAsync(plugin, webhookUrl, json);
+            if (!DiscordChannelSender.isValidChannelId(webhookUrl)) return;
+            DiscordEmbed embed = DiscordEmbed.builder()
+                    .title("⚡ BOOST GLOBAL ACTIVADO EN DRAKES ⚡")
+                    .description(String.format(Locale.ROOT,
+                            "**¡El servidor está bajo un potenciador global!**\n\n"
+                                    + "• **Categoría:** %s %s\n"
+                                    + "• **Multiplicador:** **%.1fx**\n"
+                                    + "• **Duración:** **%d minutos**\n\n"
+                                    + "¡Conéctate ahora a `mc.drakescraft.net` y aprovecha el bono!",
+                            category.getIcon(),
+                            category.getDisplayName(),
+                            multiplier,
+                            durationSeconds / 60))
+                    .color(16766720)
+                    .footer("DrakesCraft Event Suite • Odysseia Core")
+                    .timestamp(java.time.Instant.now())
+                    .build();
+            DiscordChannelSender.sendAsync(plugin, webhookUrl,
+                    DiscordMessage.of("<@&1539644230941806602>", embed));
         }
 
         @Override

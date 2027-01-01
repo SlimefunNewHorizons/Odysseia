@@ -25,7 +25,7 @@ public final class ConfigLegacyKeys {
 
     static {
         REEMPLAZOS.put("store.enabled", "purchase-engine.announcements.enabled");
-        REEMPLAZOS.put("store.announcement-webhook-url", "purchase-engine.announcements.webhook-url");
+        REEMPLAZOS.put("store.announcement-webhook-url", "purchase-engine.announcements.discord-channel-id");
         REEMPLAZOS.put("store.chat-announcement", "purchase-engine.announcements.chat-announcement");
         REEMPLAZOS.put("store.discord-announcement", "purchase-engine.announcements.discord-announcement");
         REEMPLAZOS.put("store.global-sound", "purchase-engine.announcements.global-sound");

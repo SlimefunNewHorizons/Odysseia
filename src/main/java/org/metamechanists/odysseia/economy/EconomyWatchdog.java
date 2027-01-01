@@ -11,7 +11,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.metamechanists.odysseia.Odysseia;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.io.File;
 import java.io.IOException;
@@ -637,20 +639,24 @@ public final class EconomyWatchdog {
     }
 
     private void webhook(String titulo, String jugador, String detalle, double total, double retenido) {
-        String url = plugin.getConfig().getString("discord.webhook-moderation-url", "");
-        if (url == null || url.isBlank() || !WebhookSender.isDiscordWebhookUrl(url) || !WebhookSender.isAllowedHttpsUrl(url)) {
+        String channelId = plugin.getConfig().getString("discord.channel-moderation-id", "");
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
+            if (channelId != null && !channelId.isBlank()) {
+                DiscordChannelSender.warnOnce(plugin, "sii-invalid-channel",
+                        "[SII] Canal de moderación inválido en config.yml (discord.channel-moderation-id).");
+            }
             return;
         }
-        String json = String.format(Locale.ROOT,
-                "{\"username\":\"SII DrakesCraft\",\"embeds\":[{\"title\":\"%s\",\"color\":15844367,\"fields\":["
-                        + "{\"name\":\"Jugador\",\"value\":\"`%s`\",\"inline\":true},"
-                        + "{\"name\":\"Salto\",\"value\":\"%s\",\"inline\":true},"
-                        + "{\"name\":\"Patrimonio\",\"value\":\"₯%s\",\"inline\":true},"
-                        + "{\"name\":\"Retenido\",\"value\":\"₯%s\",\"inline\":true}],"
-                        + "\"footer\":{\"text\":\"/odysseia sii liberar|confiscar %s\"}}]}",
-                Odysseia.escapeJson(titulo), Odysseia.escapeJson(jugador), Odysseia.escapeJsonCampo(detalle),
-                MONEY.format(total), MONEY.format(retenido), Odysseia.escapeJson(jugador));
-        WebhookSender.sendAsync(plugin, url, json);
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title(titulo)
+                .color(15844367)
+                .addField("Jugador", "`" + jugador + "`", true)
+                .addField("Salto", Odysseia.recortar(detalle, 1024), true)
+                .addField("Patrimonio", "₯" + MONEY.format(total), true)
+                .addField("Retenido", "₯" + MONEY.format(retenido), true)
+                .footer("/odysseia sii liberar|confiscar " + jugador)
+                .build();
+        DiscordChannelSender.sendAsync(plugin, channelId, DiscordMessage.embed(embed));
     }
 
     private static String horasRestantes(Fiscalizacion f) {

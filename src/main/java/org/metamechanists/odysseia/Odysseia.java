@@ -21,7 +21,9 @@ import org.metamechanists.odysseia.listeners.ModerationListener;
 import org.metamechanists.odysseia.listeners.PresenceEventListener;
 import org.metamechanists.odysseia.listeners.PolisBaselineListener;
 import org.metamechanists.odysseia.utils.OdysseiaPlaceholderExpansion;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 import org.metamechanists.odysseia.purchase.PurchaseEngine;
 import org.metamechanists.odysseia.integrations.StarTelemetryPublisher;
 import org.metamechanists.odysseia.events.BloodMoonManager;
@@ -541,8 +543,9 @@ public final class Odysseia extends JavaPlugin {
         if (deathMessages != null) deathMessages.reload();
         if (papaService != null) papaService.reload();
         if (legacyCombat != null) legacyCombat.reload();
-        // Si acaban de configurar el webhook, el aviso debe poder volver a salir.
+        // Si acaban de configurar el canal de Discord, el aviso debe poder volver a salir.
         org.metamechanists.odysseia.utils.StoreManager.resetDiscordWarning();
+        DiscordChannelSender.resetWarnings();
         getLogger().info("[Reload] Runtime recargado: config.yml, purchases.yml, modalidades, schedulers y purchase engine.");
         return errors;
     }
@@ -1081,8 +1084,12 @@ public final class Odysseia extends JavaPlugin {
                 || !getConfig().getBoolean("presence.heartbeat.enabled", false)) {
             return;
         }
-        String url = getConfig().getString("discord.webhook-url", "");
-        if (url == null || url.isBlank() || url.equals("REPLACE_ME") || !WebhookSender.isAllowedHttpsUrl(url)) {
+        String channelId = getConfig().getString("discord.channel-general-id", "");
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
+            if (channelId != null && !channelId.isBlank()) {
+                DiscordChannelSender.warnOnce(this, "general-invalid-channel",
+                        "[Discord] ID de canal inválido en discord.channel-general-id.");
+            }
             return;
         }
         int minutes = Math.max(15, getConfig().getInt("presence.heartbeat.interval-minutes", 15));
@@ -1105,16 +1112,19 @@ public final class Odysseia extends JavaPlugin {
                 }
                 String paperMc = Bukkit.getMinecraftVersion();
                 String ts = java.time.Instant.now().toString();
-                
+
                 String desc = "**instanceId:** `" + instanceId + "` | **MC:** " + paperMc
                         + " | **Slimefun:** " + (sf ? "sí (`" + sfVer + "`)" : "no")
                         + " | **Plugin:** `Odysseia v" + getPluginMeta().getVersion() + "` | **UTC:** " + ts;
-                
-                String json = "{\"username\":\"Odysseia Heartbeat\",\"embeds\":[{\"title\":\"Drakes lab heartbeat\",\"description\":\""
-                        + escapeJson(desc) + "\",\"color\":5814783,\"fields\":[{\"name\":\"Servidor\",\"value\":\""
-                        + escapeJsonCampo(serverLabel) + "\",\"inline\":false}]}]}";
 
-                WebhookSender.sendAsync(this, url, json);
+                DiscordEmbed embed = DiscordEmbed.builder()
+                        .title("Drakes lab heartbeat")
+                        .description(desc)
+                        .color(5814783)
+                        .addField("Servidor", recortar(serverLabel, LIMITE_CAMPO_DISCORD), false)
+                        .build();
+
+                DiscordChannelSender.sendAsync(this, channelId, DiscordMessage.embed(embed));
             } catch (Exception e) {
                 getLogger().log(Level.WARNING, "Error al enviar latido a Discord", e);
             }
@@ -1126,8 +1136,12 @@ public final class Odysseia extends JavaPlugin {
                 || !getConfig().getBoolean("presence.events.server-startup", true)) {
             return;
         }
-        String url = getConfig().getString("discord.webhook-url", "");
-        if (url == null || url.isBlank() || url.equals("REPLACE_ME") || !WebhookSender.isAllowedHttpsUrl(url)) {
+        String channelId = getConfig().getString("discord.channel-general-id", "");
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
+            if (channelId != null && !channelId.isBlank()) {
+                DiscordChannelSender.warnOnce(this, "general-invalid-channel",
+                        "[Discord] ID de canal inválido en discord.channel-general-id.");
+            }
             return;
         }
         long delayTicks = Math.max(20L, getConfig().getInt("presence.startup-delay-seconds", 60) * 20L);
@@ -1139,12 +1153,15 @@ public final class Odysseia extends JavaPlugin {
             String mc = Bukkit.getMinecraftVersion();
             boolean sf = Bukkit.getPluginManager().getPlugin("Slimefun") != null;
             String desc = "Servidor **" + serverLabel + "** en línea · MC `" + mc + "` · Slimefun: " + (sf ? "sí" : "no");
-            
-            String json = "{\"username\":\"Odysseia\",\"embeds\":[{\"title\":\"Arranque\",\"description\":\""
-                    + escapeJson(desc) + "\",\"color\":3066993,\"footer\":{\"text\":\""
-                    + escapeJson(instanceId + " · " + serverLabel) + "\"}}]}";
-            
-            WebhookSender.sendAsync(this, url, json);
+
+            DiscordEmbed embed = DiscordEmbed.builder()
+                    .title("Arranque")
+                    .description(desc)
+                    .color(3066993)
+                    .footer(instanceId + " · " + serverLabel)
+                    .build();
+
+            DiscordChannelSender.sendAsync(this, channelId, DiscordMessage.embed(embed));
         }, delayTicks);
     }
 
@@ -1153,8 +1170,8 @@ public final class Odysseia extends JavaPlugin {
                 || !getConfig().getBoolean("presence.events.server-shutdown", true)) {
             return;
         }
-        String url = getConfig().getString("discord.webhook-url", "");
-        if (url == null || url.isBlank() || url.equals("REPLACE_ME") || !WebhookSender.isAllowedHttpsUrl(url)) {
+        String channelId = getConfig().getString("discord.channel-general-id", "");
+        if (!DiscordChannelSender.isValidChannelId(channelId)) {
             return;
         }
         String serverLabel = getConfig().getString("presence.server-label", "");
@@ -1162,12 +1179,15 @@ public final class Odysseia extends JavaPlugin {
             serverLabel = Bukkit.getServer().getName();
         }
         String desc = "Apagado o recarga de **" + serverLabel + "**.";
-        
-        String json = "{\"username\":\"Odysseia\",\"embeds\":[{\"title\":\"Apagado\",\"description\":\""
-                + escapeJson(desc) + "\",\"color\":15105570,\"footer\":{\"text\":\""
-                + escapeJson(instanceId + " · " + serverLabel) + "\"}}]}";
-        
-        WebhookSender.sendSyncBestEffort(this, url, json);
+
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title("Apagado")
+                .description(desc)
+                .color(15105570)
+                .footer(instanceId + " · " + serverLabel)
+                .build();
+
+        DiscordChannelSender.sendSyncBestEffort(this, channelId, DiscordMessage.embed(embed));
     }
 
     public BloodMoonManager getBloodMoonManager() {

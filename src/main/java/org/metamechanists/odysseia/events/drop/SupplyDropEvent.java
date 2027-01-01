@@ -20,7 +20,9 @@ import org.metamechanists.odysseia.events.calendar.EventOptOutStore;
 import org.metamechanists.odysseia.events.calendar.EventTelemetryLogger;
 import org.metamechanists.odysseia.events.model.ActiveEvent;
 import org.metamechanists.odysseia.events.model.EventType;
-import org.metamechanists.odysseia.utils.WebhookSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordEmbed;
+import org.metamechanists.odysseia.utils.DiscordChannelSender.DiscordMessage;
 
 import java.lang.reflect.Method;
 import java.util.*;
@@ -376,23 +378,13 @@ public class SupplyDropEvent implements ActiveEvent, Listener {
     }
 
     private void sendDiscordEmbed(String title, String description, int color) {
-        if (discordWebhookUrl == null || discordWebhookUrl.isBlank()) return;
-        String json = "{\n" +
-                "  \"embeds\": [{\n" +
-                "    \"title\": \"" + escapeJson(title) + "\",\n" +
-                "    \"description\": \"" + escapeJson(description) + "\",\n" +
-                "    \"color\": " + color + ",\n" +
-                "    \"footer\": { \"text\": \"DrakesCraft Network · Eventos de Suministros\" }\n" +
-                "  }]\n" +
-                "}";
-        WebhookSender.sendAsync(plugin, discordWebhookUrl, json);
-    }
-
-    private String escapeJson(String str) {
-        if (str == null) return "";
-        return str.replace("\\", "\\\\")
-                  .replace("\"", "\\\"")
-                  .replace("\n", "\\n")
-                  .replace("\r", "");
+        if (!DiscordChannelSender.isValidChannelId(discordWebhookUrl)) return;
+        DiscordEmbed embed = DiscordEmbed.builder()
+                .title(title)
+                .description(description)
+                .color(color)
+                .footer("DrakesCraft Network · Eventos de Suministros")
+                .build();
+        DiscordChannelSender.sendAsync(plugin, discordWebhookUrl, DiscordMessage.embed(embed));
     }
 }

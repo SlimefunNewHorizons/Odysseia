@@ -53,12 +53,12 @@ public class OdysseiaEventManager {
     public OdysseiaEventManager(JavaPlugin plugin) {
         this.plugin = plugin;
         
-        // Obtener webhook URL de configuración o default
-        String url = plugin.getConfig().getString("events.discord-webhook-url", "");
-        if (url == null || url.isBlank() || url.contains("REPLACE_ME")) {
-            url = plugin.getConfig().getString("discord.webhook-anuncios-url", "");
+        // Obtener ID de canal de Discord desde configuración o default
+        String channelId = plugin.getConfig().getString("events.discord-channel-id", "");
+        if (channelId == null || channelId.isBlank()) {
+            channelId = plugin.getConfig().getString("discord.channel-announcements-id", "");
         }
-        this.discordWebhookUrl = url;
+        this.discordWebhookUrl = channelId != null ? channelId.trim() : "";
 
         this.optOutStore = new EventOptOutStore(plugin);
         this.telemetryLogger = new EventTelemetryLogger(plugin);

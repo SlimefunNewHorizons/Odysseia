@@ -20,14 +20,14 @@ class ConfigLegacyKeysTest {
 
     @Test
     void unConfigLimpioNoGeneraAvisos() {
-        assertTrue(ConfigLegacyKeys.avisos(Set.of("purchase-engine.announcements.webhook-url")).isEmpty());
+        assertTrue(ConfigLegacyKeys.avisos(Set.of("purchase-engine.announcements.discord-channel-id")).isEmpty());
     }
 
     @Test
     void laClaveViejaDelWebhookApuntaALaNueva() {
         List<String> avisos = ConfigLegacyKeys.avisos(Set.of("store.announcement-webhook-url"));
         assertEquals(1, avisos.size());
-        assertTrue(avisos.get(0).contains("purchase-engine.announcements.webhook-url"), avisos.get(0));
+        assertTrue(avisos.get(0).contains("purchase-engine.announcements.discord-channel-id"), avisos.get(0));
     }
 
     @Test
